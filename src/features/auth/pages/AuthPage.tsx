@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { BoundedInput } from '@/components/BoundedField';
+import type { InputField as InputFieldName } from '@/lib/inputPolicy';
 import { useAuthStore } from '../store/authStore';
 import { LibraryBig, Mail, Lock, User, Phone, IdCard, ArrowRight, ArrowLeft } from 'lucide-react';
 
@@ -54,7 +56,6 @@ export function AuthPage() {
 
   return (
     <div className="min-h-screen flex bg-slate-50">
-      {/* Panel identitas */}
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800">
         <div className="absolute inset-0 opacity-20" style={{
           backgroundImage: 'radial-gradient(circle at 20% 50%, rgba(56, 189, 248, 0.3) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(45, 212, 191, 0.2) 0%, transparent 50%)'
@@ -100,7 +101,6 @@ export function AuthPage() {
         </div>
       </div>
 
-      {/* Form masuk */}
       <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
         <div className="w-full max-w-md">
           <div className="lg:hidden flex items-center gap-3 mb-8">
@@ -140,6 +140,7 @@ export function AuthPage() {
                   <InputField
                     icon={<User className="w-4 h-4" />}
                     placeholder="Nama lengkap"
+                    field="full_name"
                     value={fullName}
                     onChange={setFullName}
                     required
@@ -147,6 +148,7 @@ export function AuthPage() {
                   <InputField
                     icon={<User className="w-4 h-4" />}
                     placeholder="Nama pengguna"
+                    field="username"
                     value={username}
                     onChange={setUsername}
                     required
@@ -156,12 +158,14 @@ export function AuthPage() {
                   <InputField
                     icon={<Phone className="w-4 h-4" />}
                     placeholder="Telepon (opsional)"
+                    field="phone"
                     value={phone}
                     onChange={setPhone}
                   />
                   <InputField
                     icon={<IdCard className="w-4 h-4" />}
                     placeholder="NIM (opsional)"
+                    field="student_id"
                     value={studentId}
                     onChange={setStudentId}
                   />
@@ -173,6 +177,7 @@ export function AuthPage() {
               icon={<Mail className="w-4 h-4" />}
               type="email"
               placeholder="Alamat email"
+              field="email"
               value={email}
               onChange={setEmail}
               required
@@ -183,6 +188,7 @@ export function AuthPage() {
                 icon={<Lock className="w-4 h-4" />}
                 type="password"
                 placeholder="Kata sandi"
+                field="password"
                 value={password}
                 onChange={setPassword}
                 required
@@ -238,6 +244,7 @@ export function AuthPage() {
 
 function InputField({
   icon,
+  field,
   type = 'text',
   placeholder,
   value,
@@ -245,6 +252,7 @@ function InputField({
   required,
 }: {
   icon: React.ReactNode;
+  field: InputFieldName;
   type?: string;
   placeholder: string;
   value: string;
@@ -254,11 +262,13 @@ function InputField({
   return (
     <div className="relative">
       <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">{icon}</div>
-      <input
+      <BoundedInput
+        field={field}
+        aria-label={placeholder}
         type={type}
         placeholder={placeholder}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onValueChange={onChange}
         required={required}
         className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
       />

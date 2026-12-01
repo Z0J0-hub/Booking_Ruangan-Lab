@@ -47,7 +47,7 @@ export function trivyFindings(raw, mode) {
   return { checks, findings };
 }
 
-export function runInfra(mode = 'config', { sourceRoot = root } = {}) {
+export function runInfra(mode = 'config', { sourceRoot = root, imageArchive = process.env.IMAGE_TAR, scannerEnv = process.env } = {}) {
   if (!['config', 'image'].includes(mode)) throw new Error('INVALID_SCAN_MODE');
   const directory = path.join(sourceRoot, 'reports', mode === 'config' ? 'infra' : 'image'); mkdirSync(directory, { recursive: true });
   const report = { status: 'error', exitCode: 2, tool: 'Trivy 0.76.2 + project Compose policy', mode, checks: 0, findings: [],
@@ -73,13 +73,13 @@ export function runInfra(mode = 'config', { sourceRoot = root } = {}) {
         if (!ignore.includes(required)) report.findings.push({ file: '.dockerignore', rule: 'EXCLUDE_' + required, severity: 'HIGH' });
       }
     } else {
-      if (!process.env.IMAGE_TAR) throw new Error('IMAGE_TAR_REQUIRED');
-      const archive = realpathSync(path.resolve(root, process.env.IMAGE_TAR));
+      if (!imageArchive) throw new Error('IMAGE_TAR_REQUIRED');
+      const archive = realpathSync(path.resolve(root, imageArchive));
       const safe = path.relative(path.join(root, '.runtime', 'images'), archive);
       if (!safe || safe.startsWith('..') || path.isAbsolute(safe) || !archive.endsWith('.tar')) throw new Error('IMAGE_ARCHIVE_OUTSIDE_STORE');
       args = ['image', '--input', archive, '--scanners', 'vuln', '--list-all-pkgs'];
     }
-    const execution = spawnSync(binary, [...args, '--quiet', '--format', 'json', '--output', rawFile, '--cache-dir', path.join(root, '.tools', 'trivy', 'cache'), '--timeout', '8m'], { cwd: root, windowsHide: true, encoding: 'utf8', timeout: 510_000 });
+    const execution = spawnSync(binary, [...args, '--quiet', '--format', 'json', '--output', rawFile, '--cache-dir', path.join(root, '.tools', 'trivy', 'cache'), '--timeout', '8m'], { cwd: root, env: scannerEnv, windowsHide: true, encoding: 'utf8', timeout: 510_000 });
     if (execution.status !== 0 || execution.error || execution.signal) throw new Error('TRIVY_EXECUTION_ERROR');
     const result = trivyFindings(JSON.parse(readFileSync(rawFile, 'utf8')), mode);
     report.checks += result.checks; report.findings.push(...result.findings);

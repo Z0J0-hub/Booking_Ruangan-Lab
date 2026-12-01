@@ -138,3 +138,27 @@ test('SDK subscription defers handlers and cancels pending work on cleanup', asy
   assert.equal(received, 1);
   assert.equal(unsubscribed, 1);
 });
+
+test('oversized account inputs are rejected before invoking Supabase Auth', async () => {
+  let calls = 0;
+  const service = createAuthService({ auth: new Proxy({}, { get: () => async () => { calls++; throw new Error('Unexpected SDK call'); } }) });
+  await assert.rejects(service.signIn('x'.repeat(255), 'password'), /maksimal/);
+  await assert.rejects(service.signIn('user@example.invalid', 'x'.repeat(129)), /maksimal/);
+  await assert.rejects(service.signUp({ email: 'user@example.invalid', password: 'password', username: 'user', full_name: 'x'.repeat(101) }), /maksimal/);
+  await assert.rejects(service.updatePassword('x'.repeat(129)), /maksimal/);
+  assert.equal(calls, 0);
+});
+
+test('duplicate auth actions are blocked while logout remains available during login', async () => {
+  let finish;
+  let calls = 0;
+  const store = createAuthStore(fixture({ signIn: async () => { calls++; return new Promise((resolve) => { finish = resolve; }); } }));
+  const login = store.getState().signIn('user@example.invalid', 'password');
+  assert.match((await store.getState().signIn('user@example.invalid', 'password')).error, /sedang diproses/);
+  assert.equal(calls, 1);
+  assert.equal((await store.getState().signOut()).error, null);
+  assert.equal(store.getState().loading, true);
+  finish(session('a'));
+  await login;
+  assert.equal(store.getState().loading, false);
+});

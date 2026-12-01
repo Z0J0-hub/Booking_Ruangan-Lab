@@ -7,6 +7,8 @@ import { runSast } from '../ci/sast.mjs';
 import { runPrAudit } from './audit.mjs';
 import { runInfra } from '../infra/scan.mjs';
 import { runPrBuild } from './build.mjs';
+import { runPrImage } from './image.mjs';
+import { runSecretScan } from '../ci/secrets.mjs';
 import { runStride } from '../stride/run.mjs';
 import { cleanupPr } from './cleanup.mjs';
 import { auditConsole, sastConsole } from './console.mjs';
@@ -14,7 +16,7 @@ import { auditConsole, sastConsole } from './console.mjs';
 const runtime = path.join(projectRoot, '.runtime', 'pr');
 const contextFile = path.join(runtime, 'active.local.json');
 const reportFile = path.join(projectRoot, 'reports', 'pr', 'summary.json');
-export const checks = ['infra', 'audit', 'sast', 'build', 'stride'];
+export const checks = ['secrets', 'infra', 'audit', 'sast', 'build', 'image', 'stride'];
 export const checksComplete = results => checks.every(name => results[name]?.status === 'passed' && results[name]?.exitCode === 0);
 const save = report => writeFileSync(reportFile, JSON.stringify(report, null, 2) + '\n');
 function context() {
@@ -27,8 +29,8 @@ function context() {
 function publish(state, category) {
   const source = path.join(state.source, 'reports', category);
   const destination = path.join(projectRoot, 'reports', category); mkdirSync(destination, { recursive: true });
-  const allowed = { infra: ['summary.json'], audit: ['summary.json', 'summary.txt', 'summary.html', 'frontend.txt', 'ringkasan.txt'],
-    sast: ['summary.json', 'summary.txt', 'summary.html', 'findings.json', 'coverage.json', 'semgrep.json', 'ringkasan.txt'], build: ['summary.json', 'summary.txt'], stride: ['summary.json', 'summary.txt', 'junit.xml'] };
+  const allowed = { secrets: ['summary.json', 'summary.txt', 'findings.json'], infra: ['summary.json'], audit: ['summary.json', 'summary.txt', 'summary.html', 'frontend.txt', 'ringkasan.txt'],
+    sast: ['summary.json', 'summary.txt', 'summary.html', 'findings.json', 'coverage.json', 'semgrep.json', 'ringkasan.txt'], build: ['summary.json', 'summary.txt'], image: ['summary.json', 'summary.txt'], stride: ['summary.json', 'summary.txt', 'junit.xml'] };
   for (const name of allowed[category]) {
     const file = path.join(source, name);
     if (existsSync(file) && lstatSync(file).isFile() && !lstatSync(file).isSymbolicLink()) cpSync(file, path.join(destination, name));
@@ -46,7 +48,7 @@ export async function executeCheck(command) {
       writeFileSync(contextFile, JSON.stringify(state));
       save({ status: 'running', exitCode: 2, number: plan.number, source: plan.source, target: plan.target, head: plan.head, base: plan.base,
         merge: snapshot.merge, scannerRevision: plan.scannerRevision, checks: {}, sourceFiles: snapshot.files.length,
-        scope: 'Actual PR merge files; trusted static scanners, reviewed frontend build, and rollback-only tests of the approved development database. No PR SQL migrations or deployment.' });
+        scope: 'Actual PR merge files; trusted static scanners, reviewed frontend build, exact runtime image scan, and rollback-only tests of the approved development database. No PR Dockerfile execution, SQL migrations or deployment.' });
     } catch (error) { rmSync(work, { recursive: true, force: true }); throw error; }
     return 0;
   }
@@ -64,11 +66,13 @@ export async function executeCheck(command) {
   }
   if (!checks.includes(command)) throw new Error('UNKNOWN_PR_CHECK');
   let result;
+  if (command === 'secrets') result = await runSecretScan({ root: state.source, files: state.files, configFile: path.join(projectRoot, '.gitleaks.toml'), provenance });
   if (command === 'audit' || command === 'sast') console.log(`Mulai ${command === 'audit' ? 'Dependency Audit' : 'SAST'}: PR #${state.number}, ${state.branch} -> development, versi gabungan ${state.merge.slice(0, 8)}.`);
   if (command === 'infra') result = runInfra('config', { sourceRoot: state.source });
   if (command === 'audit') result = runPrAudit({ source: state.source, provenance });
   if (command === 'sast') result = await runSast({ root: state.source });
   if (command === 'build') result = runPrBuild({ source: state.source, files: state.files, provenance });
+  if (command === 'image') result = runPrImage({ source: state.source, provenance });
   if (command === 'stride') result = await runStride({ env: { ...process.env, GIT_COMMIT: state.merge }, reportDir: path.join(state.source, 'reports', 'stride') });
   if (command === 'audit' || command === 'sast') {
     const summary = command === 'audit' ? auditConsole(result) : sastConsole(result);
