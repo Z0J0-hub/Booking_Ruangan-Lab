@@ -13,6 +13,12 @@ Jenkinsfile dan toolchain PR dipin ke commit yang direview; pembaruan pin dilaku
 Pilihan branch mengambil kode terbaru ilyas secara terpisah pada setiap build.
 Laporan SAST HTML, mapping kategori, dan identitas merge tersedia di Artifacts Jenkins.
 
+Pipeline aktif juga memiliki gate Secret Detection sebelum pemeriksaan lain dan
+scan image setelah build. Untuk mencegah secret masuk commit/push lokal, jalankan
+`npm.cmd run ci:secrets:setup` lalu `npm.cmd run secrets:hooks` pada setiap clone.
+Pengelolaan credential dan cakupan deteksi dijelaskan di [PR_ONLY.md](PR_ONLY.md).
+Secret backend disimpan di Jenkins Credentials; `.env` lokal tetap ignored.
+
 Jenkins sehari-hari cukup **reservasi-pipeline** dengan `Jenkinsfile.dev` dari
 branch asal `ilyas`. **PILIH_PEMERIKSAAN**
 menawarkan pemeriksaan PR dari branch mana pun dalam repo tim menuju development,
@@ -125,8 +131,35 @@ tes lokal runner tidak mengakses database dan tidak membuktikan policy remote.
 ## Docker opsional
 
 Compose hanya menjalankan frontend Nginx, dengan Supabase terkelola di luar
-container. Gunakan `docker compose up -d --build` bila Docker tersedia. Konfigurasi
-publik disisipkan saat build; rebuild setelah menggantinya. Compose staging dan
+container. Gunakan alur build dan scan berikut bila Docker Desktop sudah berjalan:
+
+```powershell
+# Install Docker Desktop untuk user Windows ini (download dapat dilanjutkan)
+npm.cmd run docker:install
+# Setup scanner jika belum tersedia
+npm.cmd run ci:infra:setup
+# Build, export, audit dependency, dan scan image (tanpa menjalankan container)
+npm.cmd run docker:scan
+# Ulangi build/scan, lalu jalankan hanya jika seluruh gate lolos
+npm.cmd run docker:up
+```
+
+`docker:scan` tetap memindai image jika audit dependency diblokir, lalu mengembalikan
+status gagal jika salah satu gate tidak lolos. Image scan memeriksa kerentanan paket,
+bukan secret atau DAST. Laporan ada di `reports/infra/summary.json`,
+`reports/audit/summary.json`, dan `reports/image/summary.json`. Identitas image serta
+SHA-256 arsip yang dipindai disimpan di `reports/image/identity.json`.
+Arsip `.runtime/images/frontend.tar` disimpan lokal agar bisa diperiksa ulang.
+`docker:up` menunggu healthcheck, memverifikasi image, dan menguji `/health`.
+Kontrol runtime dicatat di `reports/image/runtime.json` setelah container berjalan.
+Frontend tersedia di `http://127.0.0.1:8081`; hentikan dengan `docker compose down`.
+Perintah ini tidak memasang dependency otomatis: gunakan `npm.cmd ci` pada checkout baru.
+Installer Docker Desktop 4.101.0 diunduh dari Docker, diperiksa SHA-256 sesuai
+manifest winget dan tanda tangan digitalnya sebelum dijalankan. Mode per-user
+memakai WSL 2 dan menyimpan data Docker di `D:\DockerData`. Instalasi menerima
+lisensi Docker Desktop dan menjalankan aplikasinya; restart Windows mungkin diperlukan.
+
+Konfigurasi publik disisipkan saat build; rebuild setelah menggantinya. Compose staging dan
 production berdiri sendiri. Docker belum diuji pada lingkungan Windows latihan.
 
 `Jenkinsfile` utama dan panduan deployment lama masih merupakan referensi

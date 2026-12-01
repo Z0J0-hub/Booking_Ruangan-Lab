@@ -20,6 +20,7 @@ membuat tahap pemeriksaan kosong. Tidak ada webhook atau layanan 24 jam.
 | Tahap | Yang dilakukan |
 |---|---|
 | Ambil kode PR | Membaca gabungan PR dengan development dari Git, memeriksa head/base merge sesuai API dan menyalin file sebenarnya tanpa menjalankan Jenkinsfile atau hook PR. |
+| Secret Detection | Gitleaks memindai seluruh file snapshot merge PR dengan konfigurasi terpercaya dari pin pipeline. API key/token/private key dan path file sensitif memblokir; error scanner juga gagal. Konfigurasi atau komentar allowlist PR tidak bisa mematikan gate. Laporan hanya rule, file dan baris; tidak menyimpan nilai atau cuplikan secret. |
 | Infrastructure Configuration | Trivy membaca Dockerfile PR; aturan proyek membaca Compose dan dockerignore PR. Memeriksa non-root, filesystem read-only, pembatasan privilege, port localhost, jaringan, resource, dan log. Ini pemeriksaan konfigurasi, bukan menjalankan/memindai image container. |
 | Dependency Audit | npm audit membaca package.json/package-lock.json PR, termasuk paket development. Tidak memasang paket atau menjalankan skrip lifecycle PR. Tinggi/kritis memblokir; sedang/rendah dilaporkan. Error dan lockfile tidak cocok gagal. |
 | SAST OWASP Top 10 | Semgrep dan ESLint memeriksa kode PR sebenarnya. Aturan dipetakan ke OWASP Top 10:2025; semua kategori masih cakupan sebagian. Tidak menyisipkan contoh kerentanan. Nol temuan bukan jaminan aplikasi bebas semua risiko. |
@@ -70,6 +71,7 @@ Pada nomor build, buka **Artifacts**:
 
 - reports/pr/summary.json: nomor PR, branch asal/tujuan, head/base/merge, versi alat,
   serta status setiap tahap wajib.
+- reports/secrets/summary.json, summary.txt dan findings.json: hasil deteksi secret yang telah disanitasi.
 - reports/infra/summary.json: temuan konfigurasi container.
 - reports/audit/summary.html: laporan paket dalam bahasa Indonesia.
 - reports/sast/summary.html: laporan kode dan pemetaan OWASP.
@@ -86,3 +88,60 @@ source PR, .env, dependency lokal dan credential database tidak dikirim ke build
 Docker Desktop Linux Engine harus sudah berjalan dan dapat diakses akun service
 Jenkins. Trivy membutuhkan koneksi registry untuk database kerentanannya; kegagalan
 unduhan menghasilkan error, bukan laporan bersih. Pipeline dibatasi 45 menit.
+
+## Pengelolaan secret dan pencegahan lokal
+
+Credential database `supabase-stride-database-url` disimpan sebagai Secret Text
+di Jenkins Credentials. Pipeline hanya mengikatnya di `withCredentials` pada
+tahap STRIDE terpercaya, setelah tahap source/build/image; credential tidak
+diberikan ke source PR, build image atau scanner. Nilai secret tidak boleh
+menjadi parameter string build, nilai VITE_*, build ARG, file Git, atau artifact.
+URL dan anon/publishable key Supabase merupakan konfigurasi publik frontend;
+service_role/sb_secret_ tetap credential privat dan dilarang masuk browser.
+
+Untuk menyimpan API token baru sebagai Jenkins Secret Text, simpan nilainya saja
+di file lokal `.secrets/<nama>`, lalu jalankan:
+
+```powershell
+npm.cmd run secrets:store -- --id nama-api-token --from-file .secrets/nama-api-token
+```
+
+Sumber harus berada dalam repo lokal tetapi ignored dan untracked. CLI tidak
+menerima secret lewat argument, tidak menampilkannya, dan menolak menimpa
+credential lama tanpa `--replace`. Untuk rotasi, buat/ganti credential di provider
+terlebih dahulu, simpan nilai baru dengan `--replace`, lalu cabut nilai lama di
+provider. File credential biner gunakan tipe Secret File di Jenkins UI, dengan
+binding hanya di tahap pemakainya dan di luar direktori artifact/build context.
+Jenkins masking bukan perlindungan dari Jenkinsfile atau proses agent yang jahat;
+hak admin/job dan akses controller harus tetap dibatasi.
+
+Pasang Gitleaks lalu aktifkan hook pada setiap clone pengembang:
+
+```powershell
+npm.cmd run ci:secrets:setup
+npm.cmd run secrets:hooks
+npm.cmd run ci:secrets
+npm.cmd run ci:secrets:history
+```
+
+Pre-commit memeriksa seluruh blob Git index, sehingga file kerja bersih tidak
+menyembunyikan secret yang sudah di-stage. Pre-push memeriksa semua riwayat/ref
+yang tersedia di clone lokal, termasuk secret yang dihapus pada commit berikutnya.
+Jenkins memeriksa snapshot merge PR, bukan seluruh history remote. Hook lokal
+dapat dilewati; gate CI dan branch protection diperlukan untuk enforcement di
+server. Required checks GitHub masih belum dikonfigurasi, sehingga gate tidak
+mencegah push langsung ke repo atau menjamin semua secret dapat dideteksi.
+
+`.gitignore`, `.dockerignore`, dan kebijakan path melindungi .env privat, file
+credential lokal, private key, file akun layanan, serta state Terraform. `.env.example`
+hanya berisi placeholder; sertifikat CA publik `.crt` tetap diperbolehkan. Jangan
+menulis credential asli ke fixture tes. Laporan scan redacted; file mentah dan
+snapshot sementara dibersihkan. Jika secret ditemukan di riwayat, cabut/rotasi
+di provider; menghapus file pada commit baru tidak mencabut credential lama.
+
+Pengecekan akses GitHub pada sesi implementasi ini menunjukkan akun yang terhubung
+bukan admin repository tim, sehingga secret scanning/push protection repository
+belum dapat dikonfigurasi atau diverifikasi. Pemilik/admin repo dapat mengaktifkan
+Secret scanning dan Push protection di Settings > Code security. Hook lokal dan
+Jenkins bukan pengganti perlindungan push di server, dan tidak menjamin deteksi
+semua format secret. Tidak ada riwayat Git yang ditulis ulang otomatis.

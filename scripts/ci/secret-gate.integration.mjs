@@ -23,4 +23,30 @@ test('real pinned Gitleaks accepts clean source and blocks a synthetic privilege
   assert.ok(result.findings.some((finding) => finding.rule === 'supabase-secret-key'));
   const saved = readFileSync(path.join(root, 'reports/secrets/summary.json'), 'utf8');
   assert.equal(saved.includes(synthetic), false);
+
+  // Scan the actual index, not the clean working-tree version of a dirty file.
+  assert.equal(spawnSync('git', ['add', '--', 'fixture.js', '.gitignore', '.gitleaks.toml'], { cwd: root, windowsHide: true }).status, 0);
+  writeFileSync(source, 'export const mode = "clean-working-tree";\n');
+  const staged = await runSecretScan({ root, mode: 'staged' });
+  assert.equal(staged.exitCode, 1);
+  assert.ok(staged.findings.some(f => f.rule === 'supabase-secret-key'));
+
+  // A malicious PR config cannot disable the trusted scanner's rules.
+  writeFileSync(source, `export const token = '${synthetic}';\n`);
+  writeFileSync(path.join(root, '.gitleaks.toml'), '[extend]\nuseDefault = false\n');
+  const pr = await runSecretScan({ root, files: ['fixture.js', '.gitleaks.toml'], configFile: fileURLToPath(new URL('../../.gitleaks.toml', import.meta.url)) });
+  assert.equal(pr.exitCode, 1);
+  assert.ok(pr.findings.some(f => f.rule === 'supabase-secret-key'));
+
+  // History still rejects a key after it has been removed in a later commit.
+  copyFileSync(fileURLToPath(new URL('../../.gitleaks.toml', import.meta.url)), path.join(root, '.gitleaks.toml'));
+  const commit = message => spawnSync('git', ['-c', 'user.name=Secret Gate Test', '-c', 'user.email=secret-test@example.invalid', 'commit', '--quiet', '-m', message], { cwd: root, windowsHide: true });
+  assert.equal(commit('synthetic fixture only').status, 0);
+  writeFileSync(source, 'export const mode = "clean";\n');
+  assert.equal(spawnSync('git', ['add', '--', 'fixture.js'], { cwd: root, windowsHide: true }).status, 0);
+  assert.equal(commit('remove synthetic fixture').status, 0);
+  const history = await runSecretScan({ root, mode: 'history' });
+  assert.equal(history.exitCode, 1);
+  assert.ok(history.findings.some(f => f.rule === 'supabase-secret-key'));
+  assert.equal(readFileSync(path.join(root, 'reports/secrets-history/summary.json'), 'utf8').includes(synthetic), false);
 });

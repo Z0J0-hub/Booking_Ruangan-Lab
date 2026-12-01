@@ -50,7 +50,8 @@ test('an accidentally tracked env file is scanned despite ignore patterns', asyn
   const result = await runSecretScan({ root, tool, runner: fakeScanner((source) => {
     assert.equal(existsSync(path.join(source, '.env')), true);
   }) });
-  assert.equal(result.exitCode, 0);
+  assert.equal(result.exitCode, 1);
+  assert.ok(result.findings.some(f => f.rule === 'sensitive-file-path' && f.file === '.env'));
 });
 
 test('findings block the gate and artifacts omit secret, match, and source line', async (t) => {

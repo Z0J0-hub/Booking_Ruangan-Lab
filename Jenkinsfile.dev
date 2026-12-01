@@ -49,9 +49,12 @@ call npm.cmd run ci:sast:setup
 if errorlevel 1 exit /b 1
 call npm.cmd run ci:infra:setup
 if errorlevel 1 exit /b 1
+call npm.cmd run ci:secrets:setup
+if errorlevel 1 exit /b 1
 '''
                 }
                 stage('Ambil kode PR') { bat 'node scripts/pr/check.mjs prepare' }
+                stage('Secret Detection') { bat 'node scripts/pr/check.mjs secrets' }
                 stage('Infrastructure Configuration') { bat 'node scripts/pr/check.mjs infra' }
                 stage('Dependency Audit') { bat 'node scripts/pr/check.mjs audit' }
                 stage('SAST OWASP Top 10') { bat 'node scripts/pr/check.mjs sast' }
@@ -71,7 +74,7 @@ node scripts/pr/check.mjs stride
                 stage('Simpan hasil PR') { bat 'node scripts/pr/check.mjs complete' }
             } finally {
                 if (selected && fileExists('reports/pr/summary.json')) { bat 'node scripts/pr/finalize.mjs' }
-                archiveArtifacts artifacts: 'reports/pr/*.json,reports/infra/*,reports/audit/*,reports/sast/*,reports/build/**,reports/image/summary.*,reports/stride/*', allowEmptyArchive: true, fingerprint: true
+                archiveArtifacts artifacts: 'reports/pr/*.json,reports/secrets/summary.*,reports/secrets/findings.json,reports/infra/*,reports/audit/*,reports/sast/*,reports/build/**,reports/image/summary.*,reports/stride/*', allowEmptyArchive: true, fingerprint: true
                 if (fileExists('scripts/pr/cleanup.mjs')) { bat 'node scripts/pr/cleanup.mjs' }
             }
         }
