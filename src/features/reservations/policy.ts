@@ -7,7 +7,7 @@ const rejectionPrefix = 'Ditolak: ';
 export function bookingActions(booking: Booking, user: Pick<Profile, 'role'> | null, now = new Date()): BookingAction[] {
   if (user?.role !== 'admin') return [];
   if (booking.status === 'pending') {
-    return new Date(booking.start_time) > now ? ['approve', 'reject'] : ['reject'];
+    return ['approve', 'reject'];
   }
   return booking.status === 'approved' && new Date(booking.start_time) > now ? ['cancel'] : [];
 }

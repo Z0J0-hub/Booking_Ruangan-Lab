@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { reservations, bookingActions, bookingOutcome, type BookingAction } from '@/features/reservations';
+import { useReservations, bookingActions, bookingOutcome } from '@/features/reservations';
 import { BoundedTextarea } from '@/components/BoundedField';
 import { useAuthStore } from '@/features/auth';
 import type { Booking, BookingStatus } from '@/lib/types';
@@ -20,42 +20,18 @@ const filterOptions: { value: BookingStatus | 'rejected' | 'all'; label: string 
 
 export function LibraryBookingsPage() {
   const { user } = useAuthStore();
-  const [bookings, setBookings] = useState<Booking[]>([]);
+  const { bookings, loading, actionLoading, error, warning, load, clear, decide } = useReservations();
   const [filter, setFilter] = useState<BookingStatus | 'rejected' | 'all'>('all');
   const [decision, setDecision] = useState<{ booking: Booking; action: 'reject' | 'cancel' } | null>(null);
   const [cancelReason, setCancelReason] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
-  const [error, setError] = useState('');
   const isAdmin = user?.role === 'admin';
   const userId = user?.id;
 
   useEffect(() => {
     if (!userId) return;
-    let active = true;
-    setLoading(true);
-    reservations.list({ id: userId, role: isAdmin ? 'admin' : 'student' })
-      .then((data) => { if (active) { setBookings(data); setError(''); } })
-      .catch((error: unknown) => { if (active) setError(error instanceof Error ? error.message : 'Reservasi gagal dimuat.'); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [isAdmin, userId]);
-
-  const updateStatus = async (booking: Booking, action: BookingAction, reason?: string) => {
-    if (!user || actionLoading) return false;
-    setActionLoading(booking.id);
-    setError('');
-    try {
-      await reservations.decide(user, booking, action, reason);
-      setBookings(await reservations.list(user));
-      return true;
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Reservasi gagal diperbarui.');
-      return false;
-    } finally {
-      setActionLoading(null);
-    }
-  };
+    void load({ id: userId, role: isAdmin ? 'admin' : 'student' });
+    return clear;
+  }, [isAdmin, userId, load, clear]);
 
   const closeDecision = () => {
     if (actionLoading) return;
@@ -65,7 +41,7 @@ export function LibraryBookingsPage() {
 
   const confirmDecision = async () => {
     if (!decision) return;
-    if (await updateStatus(decision.booking, decision.action, cancelReason)) {
+    if (await decide(decision.booking, decision.action, cancelReason)) {
       setDecision(null);
       setCancelReason('');
     }
@@ -99,6 +75,7 @@ export function LibraryBookingsPage() {
       </div>
 
       {error && <p role="alert" className="border-l-4 border-red-600 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+      {warning && <p role="status" className="border-l-4 border-amber-600 bg-amber-50 px-4 py-3 text-sm text-amber-900">{warning}</p>}
 
       {loading ? (
         <div className="flex items-center gap-2 py-12 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Memuat booking...</div>
@@ -134,7 +111,7 @@ export function LibraryBookingsPage() {
                 {isAdmin && (
                   <div className="flex items-start gap-2 md:justify-end">
                     {actions.includes('approve') && (
-                      <button disabled={!!actionLoading} onClick={() => void updateStatus(booking, 'approve')} className="px-3 py-2 text-sm font-medium text-emerald-900 hover:bg-emerald-50 disabled:opacity-50">Setujui</button>
+                      <button disabled={!!actionLoading} onClick={() => void decide(booking, 'approve')} className="border border-emerald-700 bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50">Setujui</button>
                     )}
                     {actions.includes('reject') && (
                       <button disabled={!!actionLoading} onClick={() => { setCancelReason(''); setDecision({ booking, action: 'reject' }); }} className="inline-flex items-center gap-1.5 border border-red-200 px-3 py-2 text-sm font-medium text-red-800 hover:bg-red-50 disabled:opacity-50"><X className="h-4 w-4" /> Tolak</button>
@@ -154,6 +131,7 @@ export function LibraryBookingsPage() {
       <Modal open={!!decision} onClose={closeDecision} title={rejecting ? 'Tolak Reservasi' : 'Batalkan Sesi'} size="sm">
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void confirmDecision(); }}>
           <p className="text-sm text-slate-600">{rejecting ? 'Tuliskan alasan penolakan reservasi.' : 'Tuliskan alasan pembatalan sesi.'} Alasan akan ditampilkan kepada mahasiswa.</p>
+          {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
           <label className="block text-sm font-medium text-slate-700">
             {rejecting ? 'Alasan penolakan' : 'Alasan pembatalan'}
             <BoundedTextarea field="reason" required autoFocus rows={4} value={cancelReason} onValueChange={setCancelReason} disabled={!!actionLoading} className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm focus:border-red-600 focus:outline-none focus:ring-2 focus:ring-red-600/15" />

@@ -36,12 +36,13 @@ export function createReservationService(client: SupabaseClient) {
       });
     },
 
-    async decide(viewer: Viewer, booking: Booking, action: BookingAction, reason?: string) {
+    async decide(viewer: Viewer, booking: Booking, action: BookingAction, reason?: string): Promise<Booking> {
       const values = bookingDecision(booking, viewer, action, reason);
       return write(`booking:${booking.id}`, async () => {
-        const { data, error } = await client.from('bookings').update(values).eq('id', booking.id).eq('status', booking.status).select('id').maybeSingle();
+        const { data, error } = await client.from('bookings').update(values).eq('id', booking.id).eq('status', booking.status).select('*').maybeSingle();
         if (error) throw error;
         if (!data) throw new Error('Reservasi tidak berubah. Status mungkin sudah berubah atau akses tidak diizinkan. Muat ulang daftar.');
+        return { ...booking, ...data } as Booking;
       });
     },
 
