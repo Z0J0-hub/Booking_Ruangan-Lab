@@ -24,6 +24,7 @@ membuat tahap pemeriksaan kosong. Tidak ada webhook atau layanan 24 jam.
 | Dependency Audit | npm audit membaca package.json/package-lock.json PR, termasuk paket development. Tidak memasang paket atau menjalankan skrip lifecycle PR. Tinggi/kritis memblokir; sedang/rendah dilaporkan. Error dan lockfile tidak cocok gagal. |
 | SAST OWASP Top 10 | Semgrep dan ESLint memeriksa kode PR sebenarnya. Aturan dipetakan ke OWASP Top 10:2025; semua kategori masih cakupan sebagian. Tidak menyisipkan contoh kerentanan. Nol temuan bukan jaminan aplikasi bebas semua risiko. |
 | Build development | Membuat dist frontend dari salinan PR dengan mode development dan tool/dependency yang telah direview. Tidak mempublikasikan aplikasi, menjalankan server produksi, atau melakukan deployment. |
+| Build and Scan Docker Image | Memasukkan dist dari build PR yang sama ke image Nginx. Dockerfile runtime dan konfigurasi Nginx berasal dari versi pipeline yang dipin, bukan Dockerfile executable dari PR. Image diekspor dan dipindai dengan Trivy; HIGH/CRITICAL/UNKNOWN serta error scanner memblokir. Tidak menjalankan container, push registry, atau deployment. |
 | STRIDE Database | Penguji SQL terpercaya memeriksa RLS, role, trigger/constraint dan bukti audit pada database development yang disetujui. Memakai data uji sementara di transaksi dan selalu rollback. Tidak mengeksekusi SQL/migrasi dari PR. |
 | Simpan hasil PR | Memastikan seluruh tahap wajib lolos dan PR belum berubah, lalu mencatat satu hasil akhir. |
 
@@ -73,7 +74,15 @@ Pada nomor build, buka **Artifacts**:
 - reports/audit/summary.html: laporan paket dalam bahasa Indonesia.
 - reports/sast/summary.html: laporan kode dan pemetaan OWASP.
 - reports/build/summary.txt dan dist: hasil build development PR.
+- reports/image/summary.json dan summary.txt: status scan image, merge/scanner revision, image ID, SHA-256 arsip, paket/CVE, serta cakupan. Arsip sementara dan tag image milik pemeriksaan dibersihkan setelah scan.
 - reports/stride/summary.txt dan junit.xml: setiap tes SQL dan konfirmasi rollback.
 
 Jenkins menghentikan proses jika gagal. GitHub required checks/branch protection
 belum diaktifkan, sehingga hasil Jenkins belum mengunci tombol merge GitHub.
+
+Tahap image wajib memiliki hasil build passed dengan merge dan scanner revision
+yang cocok. Konteks Docker hanya berisi dist dan konfigurasi runtime terpercaya;
+source PR, .env, dependency lokal dan credential database tidak dikirim ke build.
+Docker Desktop Linux Engine harus sudah berjalan dan dapat diakses akun service
+Jenkins. Trivy membutuhkan koneksi registry untuk database kerentanannya; kegagalan
+unduhan menghasilkan error, bukan laporan bersih. Pipeline dibatasi 45 menit.
