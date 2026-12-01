@@ -75,6 +75,24 @@ constraint database tetap menolak bentrok lintas pengguna.
 
 ## Validasi dan CI
 
+Kelola Sesi menyediakan Setujui dan Tolak untuk reservasi menunggu. Tolak wajib
+disertai alasan; sesi yang telah disetujui dapat dibatalkan sebelum mulai.
+Keterangan reservasi, alasan, dan keterangan ruangan dibatasi 300 karakter dengan
+penghitung pada form. Batas akun: nama lengkap 100, username 50, email 254,
+telepon 20, NIM 32, dan password 128 karakter. Nama ruangan maksimal 100,
+lokasi 160, dan kapasitas bilangan bulat 1–500.
+
+Komponen `BoundedField` menangani batas form. `inputPolicy` memvalidasi input
+sebelum request; modul `features/reservations` menyimpan aturan jadwal WIB,
+keputusan admin, penulisan database, dan penolakan submit yang masih diproses.
+Batas panjang dan submit bersamaan ini belum merupakan rate limiter server.
+
+Jalankan `npm.cmd run test:app` untuk tes auth, validasi, reservasi, dan SQL pada
+PostgreSQL WASM lokal. Tes SQL ini juga menjalankan 14 skenario STRIDE asli,
+tetapi tidak membuktikan konfigurasi Supabase remote. Instalasi baru memakai
+schema lengkap; project lama memerlukan `supabase/input_limits_migration.sql`
+agar batas baru ikut dipaksakan database. CI tidak menerapkan migrasi otomatis.
+
 [Rencana CI dan keamanan](CI_SECURITY_PLAN.md) memetakan kebutuhan proposal ke gate,
 tes, bukti, batas cakupan, dan setup PR menuju development.
 

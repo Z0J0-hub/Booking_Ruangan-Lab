@@ -32,6 +32,7 @@ function isRecoveryRedirect() {
 
 export function createAuthStore(service: AuthService) {
   let generation = 0;
+  let pendingActions = 0;
   let unsubscribe: (() => void) | undefined;
   const pendingProfiles = new Map<string, Promise<Profile>>();
 
@@ -47,7 +48,6 @@ export function createAuthStore(service: AuthService) {
       }
       try {
         const user = await request;
-        // Late responses must not restore a user after logout or replace a newer account.
         if (generation === expectedGeneration && get().session?.user.id === userId) {
           set({ user, sessionError: null });
         }
@@ -74,18 +74,20 @@ export function createAuthStore(service: AuthService) {
       if (!get().passwordRecovery) await fetchProfile(session.user.id, expectedGeneration);
     }
 
-    async function runAction<T extends object>(action: () => Promise<T>): Promise<T & AuthResult | AuthResult> {
+    async function runAction<T extends object>(action: () => Promise<T>, allowWhileBusy = false): Promise<T & AuthResult | AuthResult> {
+      if (pendingActions > 0 && !allowWhileBusy) return { error: 'Permintaan sedang diproses. Tunggu sebentar.' };
+      pendingActions++;
       set({ loading: true });
       try { return { ...await action(), error: null }; }
       catch (error) { return { error: message(error) }; }
-      finally { set({ loading: false }); }
+      finally { pendingActions--; set({ loading: pendingActions > 0 }); }
     }
 
     const signOut = () => runAction(async () => {
       await service.signOut();
       clearSession();
       return {};
-    });
+    }, true);
 
     return {
       user: null, session: null, loading: false, initialized: false,
@@ -105,7 +107,6 @@ export function createAuthStore(service: AuthService) {
         void (async () => {
           try {
             const session = await service.getSession();
-            // A live auth event takes precedence over an older session snapshot.
             if (events === 0) await applySession(session, currentGeneration);
           } catch (error) {
             if (currentGeneration === generation && events === 0) set({ sessionError: message(error) });

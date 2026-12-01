@@ -64,6 +64,25 @@ error tanpa memeriksa data yang sudah ada.
 
 ## Aturan yang disiapkan
 
+Untuk project yang sudah memiliki schema reservasi, jalankan
+`input_limits_migration.sql` sekali melalui SQL Editor pada project yang tepat
+setelah mereview hasil inventory. File ini memasang trigger batas teks pada
+profiles, rooms, dan bookings; tidak menghapus data atau mengganti policy/grant
+tabel. Instalasi project baru melalui initial_schema.sql sudah menyertakannya,
+sehingga jangan menjalankan migrasi batas input lagi pada instalasi baru.
+
+Trigger memeriksa field baru atau field teks yang berubah. Reservasi lama dengan
+keterangan lebih panjang tetap dapat diubah statusnya tanpa kehilangan isi.
+Batas teks sama dengan form, kecuali cancellation_reason menyisihkan 9 karakter
+untuk penanda internal `Ditolak: ` dan 300 karakter alasan. Penolakan disimpan
+sebagai cancelled untuk kompatibilitas schema aktif dan agar slot kembali bebas;
+modul aplikasi menampilkan label/filter Ditolak berdasarkan penanda tersebut.
+Alasan pembatalan biasa tidak boleh diawali penanda internal itu.
+
+`npm.cmd run test:app` menguji fresh schema, migrasi, penolakan input terlalu
+panjang, kompatibilitas data lama, dan 14 skenario STRIDE pada PostgreSQL WASM
+lokal. Ini tidak menerapkan migrasi atau memverifikasi project remote.
+
 Mahasiswa hanya dapat membaca profil dan booking sendiri serta mengajukan booking
 berstatus pending. Admin dapat mengelola ruangan, membaca semua booking dan
 mengubah statusnya. Peran akun hanya diubah melalui SQL Editor, bukan dari browser

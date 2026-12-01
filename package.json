@@ -28,6 +28,7 @@
     "ci:stride": "node scripts/stride/run.mjs",
     "test:stride-runner": "node --test scripts/stride/run.test.mjs",
     "supabase:check": "node scripts/supabase/check.mjs",
+    "test:app": "node --experimental-strip-types --test src/features/auth/auth.test.mjs src/features/reservations/reservations.test.mjs src/lib/inputPolicy.test.mjs scripts/supabase/input-limits.test.mjs",
     "test:auth": "node --experimental-strip-types --test src/features/auth/auth.test.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json"
@@ -44,6 +45,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
     "@eslint/js": "^9.9.1",
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",

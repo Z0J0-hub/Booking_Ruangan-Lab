@@ -1,3 +1,5 @@
+import { BoundedInput, BoundedTextarea } from '@/components/BoundedField';
+import { reservations } from '@/features/reservations';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/features/auth';
@@ -27,7 +29,7 @@ export function RoomsPage() {
       supabase.from('rooms').select('*').order('name'),
       supabase.from('bookings').select('*').not('room_id', 'is', null).neq('status', 'cancelled').order('start_time'),
     ]);
-    if (roomResult.error) setError(roomResult.error.message);
+    if (roomResult.error || bookingResult.error) setError(roomResult.error?.message || bookingResult.error?.message || 'Data gagal dimuat.');
     else setError('');
     setRooms((roomResult.data as Room[] | null) || []);
     setBookings((bookingResult.data as Booking[] | null) || []);
@@ -35,10 +37,9 @@ export function RoomsPage() {
   };
 
   const saveRoom = async (roomData: Pick<Room, 'name' | 'location' | 'capacity' | 'description'>) => {
-    const result = editingRoom
-      ? await supabase.from('rooms').update(roomData).eq('id', editingRoom.id)
-      : await supabase.from('rooms').insert(roomData);
-    if (result.error) return result.error.message;
+    if (!user) return 'Silakan masuk kembali.';
+    try { await reservations.saveRoom(user, roomData, editingRoom?.id); }
+    catch (error) { return error instanceof Error ? error.message : 'Ruangan gagal disimpan.'; }
     setShowRoomEditor(false);
     setEditingRoom(null);
     await fetchRooms();
@@ -94,7 +95,7 @@ export function RoomsPage() {
                     <button title="Edit ruangan" onClick={() => { setEditingRoom(room); setShowRoomEditor(true); }} className="p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"><Pencil className="h-4 w-4" /></button>
                   )}
                 </div>
-                <p className="mt-4 min-h-10 text-sm leading-5 text-slate-600">{room.description || 'Ruang belajar dan diskusi.'}</p>
+                <p className="mt-4 min-h-10 break-words text-sm leading-5 text-slate-600">{room.description || 'Ruang belajar dan diskusi.'}</p>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-1.5 text-sm text-slate-500"><Users className="h-4 w-4" /> Kapasitas {room.capacity} orang</span>
                   <span className="text-sm text-slate-500">{roomBookings.length} jadwal tercatat</span>
@@ -146,10 +147,10 @@ function RoomEditorModal({ room, onClose, onSave }: { room: Room | null; onClose
   return (
     <Modal open onClose={onClose} title={room ? 'Ubah Ruangan' : 'Tambah Ruangan'} size="sm">
       <form onSubmit={handleSubmit} className="space-y-4">
-        <label className="block text-sm font-medium text-slate-700">Nama ruangan<input required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} className="mt-1.5 w-full border border-slate-300 px-3 py-2.5 font-normal" /></label>
-        <label className="block text-sm font-medium text-slate-700">Lokasi<input required maxLength={160} value={location} onChange={(event) => setLocation(event.target.value)} className="mt-1.5 w-full border border-slate-300 px-3 py-2.5 font-normal" /></label>
-        <label className="block text-sm font-medium text-slate-700">Kapasitas<input type="number" min="1" max="500" required value={capacity} onChange={(event) => setCapacity(event.target.value)} className="mt-1.5 w-full border border-slate-300 px-3 py-2.5 font-normal" /></label>
-        <label className="block text-sm font-medium text-slate-700">Keterangan<textarea maxLength={500} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} className="mt-1.5 w-full border border-slate-300 px-3 py-2.5 font-normal" /></label>
+        <label className="block text-sm font-medium text-slate-700">Nama ruangan<BoundedInput field="name" required value={name} onValueChange={setName} className="mt-1.5 w-full border border-slate-300 px-3 py-2.5 font-normal" /></label>
+        <label className="block text-sm font-medium text-slate-700">Lokasi<BoundedInput field="location" required value={location} onValueChange={setLocation} className="mt-1.5 w-full border border-slate-300 px-3 py-2.5 font-normal" /></label>
+        <label className="block text-sm font-medium text-slate-700">Kapasitas<input type="number" min="1" max="500" step="1" required value={capacity} onChange={(event) => { if (/^\d{0,3}$/u.test(event.target.value)) setCapacity(event.target.value); }} className="mt-1.5 w-full border border-slate-300 px-3 py-2.5 font-normal" /></label>
+        <label className="block text-sm font-medium text-slate-700">Keterangan<BoundedTextarea field="description" rows={3} value={description} onValueChange={setDescription} className="mt-1.5 w-full border border-slate-300 px-3 py-2.5 font-normal" /></label>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
           <button type="button" onClick={onClose} className="px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">Batal</button>

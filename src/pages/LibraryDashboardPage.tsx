@@ -99,7 +99,7 @@ export function LibraryDashboardPage({ onNavigate }: LibraryDashboardPageProps) 
                 <article key={booking.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                   <div>
                     <h3 className="font-medium text-slate-900">{booking.room?.name || 'Ruangan'}</h3>
-                    <p className="mt-1 text-sm text-slate-600">{booking.purpose}</p>
+                    <p className="mt-1 break-words text-sm text-slate-600">{booking.purpose}</p>
                     {isAdmin && booking.profile && <p className="mt-1 text-xs text-slate-500">{booking.profile.full_name}</p>}
                   </div>
                   <div className="text-right text-sm text-slate-600">

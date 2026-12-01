@@ -1,3 +1,4 @@
+import { readInput, readNewPassword } from '../../../lib/inputPolicy.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Profile } from '@/lib/types';
 import type { AuthService } from '../types';
@@ -11,7 +12,6 @@ export function createAuthService(client: SupabaseClient): AuthService {
     },
 
     async getProfile(userId) {
-      // The signup trigger can take a moment to make the profile available.
       for (let attempt = 0; attempt < 2; attempt++) {
         const { data, error } = await client.from('profiles').select('*').eq('id', userId).maybeSingle();
         if (error) throw error;
@@ -24,7 +24,6 @@ export function createAuthService(client: SupabaseClient): AuthService {
     subscribe(listener) {
       const timers = new Set<ReturnType<typeof setTimeout>>();
       const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
-        // Work runs after the SDK callback, avoiding awaited SDK calls under its auth lock.
         const timer = setTimeout(() => {
           timers.delete(timer);
           listener(event, session);
@@ -39,7 +38,7 @@ export function createAuthService(client: SupabaseClient): AuthService {
     },
 
     async signIn(email, password) {
-      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      const { data, error } = await client.auth.signInWithPassword({ email: readInput('email', email), password: readInput('password', password) });
       if (error) throw error;
       if (!data.session) throw new Error('Login tidak menghasilkan sesi. Silakan coba kembali.');
       return data.session;
@@ -47,20 +46,21 @@ export function createAuthService(client: SupabaseClient): AuthService {
 
     async signUp({ email, password, username, full_name, phone, student_id }) {
       const { data, error } = await client.auth.signUp({
-        email, password,
-        options: { data: { username, full_name, phone, student_id } },
+        email: readInput('email', email), password: readNewPassword(password),
+        options: { data: { username: readInput('username', username), full_name: readInput('full_name', full_name),
+          phone: readInput('phone', phone || '') || undefined, student_id: readInput('student_id', student_id || '') || undefined } },
       });
       if (error) throw error;
       return { requiresEmailConfirmation: !data.session };
     },
 
     async requestPasswordReset(email) {
-      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+      const { error } = await client.auth.resetPasswordForEmail(readInput('email', email), { redirectTo: window.location.origin });
       if (error) throw error;
     },
 
     async updatePassword(password) {
-      const { error } = await client.auth.updateUser({ password });
+      const { error } = await client.auth.updateUser({ password: readNewPassword(password) });
       if (error) throw error;
     },
 

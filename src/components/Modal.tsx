@@ -33,7 +33,7 @@ export function Modal({ open, onClose, title, children, size = 'md' }: ModalProp
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={onClose} />
-      <div className={`relative w-full ${sizeClass} bg-white rounded-2xl shadow-2xl max-h-[90vh] flex flex-col`}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={`relative w-full ${sizeClass} bg-white rounded-2xl shadow-2xl max-h-[90vh] flex flex-col`}>
         <div className="flex items-center justify-between p-5 border-b border-slate-100">
           <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
           <button
