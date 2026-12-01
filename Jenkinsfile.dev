@@ -40,6 +40,7 @@ node {
                     if (code != 0) { error('PR tidak dapat dipilih; lihat reports/pr/plan.json.') }
                     selected = true
                 }
+                if (!selected) { return }
                 stage('Siapkan alat pemeriksa') {
                     bat '''@echo off
 call npm.cmd ci --no-audit --no-fund
