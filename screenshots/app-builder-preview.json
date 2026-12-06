@@ -1,0 +1,38 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Monitor Perpustakaan",
+      "hasCanvas": false,
+      "bodyTextLen": 1249,
+      "bodyTextHash": "07c9f3099d3bacd04a75f3ceaef80f204281428538b2f063346892ad1cba70a7",
+      "bodyTextPrefix": "P PERPUSTAKAAN · OPERASI System monitoring Booking ruangan perpu",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Monitor Perpustakaan",
+      "hasCanvas": false,
+      "bodyTextLen": 1225,
+      "bodyTextHash": "e8fa025d7f10139bee7a85a4e95bfe3a2a5a69540607bbdaf3f4783c98218da8",
+      "bodyTextPrefix": "P PERPUSTAKAAN · OPERASI System monitoring Booking ruangan perpu",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [
+    "BRAND NOTE: no custom public/og.jpg — the platform will serve the og.grok.me placeholder. Custom cards are the default for games of every kind (DOM board/word games included), whimsical apps, creative tools, and brand-forward pages — only plain utilities (converters, CRUD trackers, admin dashboards) keep the placeholder. If this app is not a plain utility, finish the brand-asset pass per /workspace/.grok/skills/og/SKILL.md."
+  ],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}

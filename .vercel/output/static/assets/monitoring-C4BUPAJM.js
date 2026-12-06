@@ -1,0 +1,1 @@
+import{t as e}from"./MonitoringDashboard-eG0KbLd9.js";import{a as t,t as n}from"./index-CzM8gYb0.js";var r=t(),i=function(){let t=n.useLoaderData();return(0,r.jsx)(e,{initial:t})};export{i as component};

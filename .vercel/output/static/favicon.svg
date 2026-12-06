@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-label="Monitor Perpustakaan">
+  <rect width="16" height="16" rx="3" fill="#1b5e3b"/>
+  <rect x="1.75" y="3" width="9.15" height="10.5" rx="1.2" fill="#fffcf7"/>
+  <path fill="#1c1915" d="M1.75 4.2c0-.66.54-1.2 1.2-1.2h1.2V13.5H2.95c-.66 0-1.2-.54-1.2-1.2V4.2z"/>
+  <circle cx="12.15" cy="4.2" r="2.4" fill="#1c1915"/>
+</svg>
