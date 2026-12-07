@@ -44,7 +44,7 @@ for (boolean timer : [false, true]) {
     def stopped = runPipeline(3, timer, false)
     assert stopped.failure == null
     assert stopped.build.result == 'NOT_BUILT'
-    assert stopped.stages == ['Siapkan pipeline', 'Cari PR menuju development']
+    assert stopped.stages == ['Siapkan pipeline', 'Cari PR menuju development atau main']
     assert stopped.commands.count { it == 'node scripts/pr/cleanup.mjs' } == 2
     assert !stopped.commands.any { it.contains('check.mjs') || it.contains('npm.cmd ci') || it.contains('finalize.mjs') }
     assert stopped.archives == 1
@@ -64,7 +64,7 @@ println 'PASS: a ready PR still executes all mandatory checks'
 
 def invalid = runPipeline(2, false, false)
 assert invalid.failure != null
-assert invalid.stages == ['Siapkan pipeline', 'Cari PR menuju development']
+assert invalid.stages == ['Siapkan pipeline', 'Cari PR menuju development atau main']
 assert invalid.archives == 1
 assert invalid.credentials == 0
 println 'PASS: discovery errors stop checks and still archive reports'

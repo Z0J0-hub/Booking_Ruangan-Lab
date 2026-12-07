@@ -40,7 +40,7 @@ export async function executeCheck(command) {
   if (command === 'prepare') {
     mkdirSync(runtime, { recursive: true });
     const plan = JSON.parse(readFileSync(planFile, 'utf8'));
-    if (plan.status !== 'ready' || plan.target !== 'development' || plan.scannerRevision !== process.env.GIT_COMMIT || plan.key !== scanKey(plan, process.env.GIT_COMMIT)) throw new Error('INVALID_PR_PLAN');
+    if (plan.status !== 'ready' || !['development', 'main'].includes(plan.target) || plan.scannerRevision !== process.env.GIT_COMMIT || plan.key !== scanKey(plan, process.env.GIT_COMMIT)) throw new Error('INVALID_PR_PLAN');
     const work = mkdtempSync(path.join(runtime, 'work-'));
     try {
       const snapshot = preparePrSource(plan, work);
@@ -60,14 +60,14 @@ export async function executeCheck(command) {
   const provenance = { number: state.number, source: state.branch, target: state.target, head: state.head, base: state.base, merge: state.merge, scannerRevision: state.scannerRevision };
   if (command === 'complete') {
     const latest = validatePr(await github(`/pulls/${state.number}`));
-    if (latest.head !== state.head || latest.base !== state.base || latest.source !== provenance.source) throw new Error('PR_CHANGED_DURING_CHECKS');
+    if (latest.target !== state.target || latest.head !== state.head || latest.base !== state.base || latest.source !== provenance.source) throw new Error('PR_CHANGED_DURING_CHECKS');
     if (!checksComplete(report.checks)) throw new Error('INCOMPLETE_PR_CHECKS');
     report.status = 'passed'; report.exitCode = 0; save(report); return 0;
   }
   if (!checks.includes(command)) throw new Error('UNKNOWN_PR_CHECK');
   let result;
   if (command === 'secrets') result = await runSecretScan({ root: state.source, files: state.files, configFile: path.join(projectRoot, '.gitleaks.toml'), provenance });
-  if (command === 'audit' || command === 'sast') console.log(`Mulai ${command === 'audit' ? 'Dependency Audit' : 'SAST'}: PR #${state.number}, ${state.branch} -> development, versi gabungan ${state.merge.slice(0, 8)}.`);
+  if (command === 'audit' || command === 'sast') console.log(`Mulai ${command === 'audit' ? 'Dependency Audit' : 'SAST'}: PR #${state.number}, ${state.branch} -> ${state.target}, versi gabungan ${state.merge.slice(0, 8)}.`);
   if (command === 'infra') result = runInfra('config', { sourceRoot: state.source });
   if (command === 'audit') result = runPrAudit({ source: state.source, provenance });
   if (command === 'sast') result = await runSast({ root: state.source });

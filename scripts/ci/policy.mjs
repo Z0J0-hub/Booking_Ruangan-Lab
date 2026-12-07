@@ -5,8 +5,8 @@ import { pathToFileURL } from 'node:url';
 // PR code, SQL and build processes must never receive its credentials.
 export function validatePipelinePolicy(env = process.env) {
   const changeRequest = env.CI_RUN_MODE === 'pr' || Boolean(env.CHANGE_ID) || /^PR-/i.test(env.BRANCH_NAME || '');
-  if (changeRequest && env.CHANGE_TARGET !== 'development') {
-    throw new Error('This pipeline accepts pull requests targeting development only.');
+  if (changeRequest && !['development', 'main'].includes(env.CHANGE_TARGET)) {
+    throw new Error('This pipeline accepts pull requests targeting development or main.');
   }
   const databaseRequested = env.RUN_STRIDE_DATABASE === 'true';
   const proof = env.PROOF_GATE || 'none';
@@ -25,7 +25,7 @@ export function validatePipelinePolicy(env = process.env) {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
     const policy = validatePipelinePolicy();
-    console.log(`CI policy passed; context=${policy.changeRequest ? 'PR to development' : 'branch/manual'}; database=${policy.databaseRequested ? 'requested' : 'not run'}.`);
+    console.log(`CI policy passed; context=${policy.changeRequest ? 'PR to ' + process.env.CHANGE_TARGET : 'branch/manual'}; database=${policy.databaseRequested ? 'requested' : 'not run'}.`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 2;

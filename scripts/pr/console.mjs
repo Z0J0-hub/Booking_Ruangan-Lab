@@ -25,7 +25,7 @@ export function auditConsole(report) {
   const findings = [...(report.findings || [])].sort((a, b) =>
     ['critical', 'high', 'moderate', 'low', 'info'].indexOf(a.severity) - ['critical', 'high', 'moderate', 'low', 'info'].indexOf(b.severity));
   const lines = ['[DEPENDENCY AUDIT - RINGKASAN]',
-    'Diperiksa: package.json dan package-lock.json dari gabungan kode PR + development.',
+    'Diperiksa: package.json dan package-lock.json dari gabungan kode PR dan branch tujuan.',
     'Cakupan: paket frontend dan paket development, termasuk dependency tidak langsung.',
     'Metode: npm audit membaca daftar paket; tidak memasang paket atau menjalankan skrip PR.',
     `Entri paket di lockfile: ${report.lockfilePackages ?? 'belum tersedia'} (termasuk paket opsional/tidak langsung; bukan jumlah paket terpasang).`,

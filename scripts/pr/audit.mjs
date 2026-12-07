@@ -105,7 +105,7 @@ export function runPrAudit({ source, provenance = {}, runner = spawnSync,
     writeFileSync(path.join(directory, 'summary.txt'), text);
     writeFileSync(path.join(directory, 'frontend.txt'), text + result.findings.map(f => `${f.package}: ${f.severity}; perbaikan tersedia=${f.fixAvailable}`).join('\n'));
     writeFileSync(path.join(directory, 'summary.html'), '<!doctype html><meta charset="utf-8"><title>Audit dependency PR</title><h1>Audit dependency PR</h1>' +
-      `<p>${escape(explanation)}</p><pre>${escape(text)}</pre><p>PR #${escape(result.number ?? '-')}; ${escape(result.source ?? '-')} menuju development; versi gabungan ${escape(result.merge ?? '-')}</p>` +
+      `<p>${escape(explanation)}</p><pre>${escape(text)}</pre><p>PR #${escape(result.number ?? '-')}; ${escape(result.source ?? '-')} menuju ${escape(result.target ?? '-')}; versi gabungan ${escape(result.merge ?? '-')}</p>` +
       '<p>Hanya membaca daftar paket pada PR. Tidak memasang dependency atau menjalankan skrip PR.</p><table border="1"><tr><th>Paket</th><th>Tingkat masalah</th><th>Ada perbaikan?</th><th>Keterangan</th></tr>' +
       result.findings.map(f => `<tr><td>${escape(f.package)}</td><td>${escape(f.severity)}</td><td>${f.fixAvailable ? 'Ya' : 'Belum'}</td><td>${escape(f.titles.join('; '))}</td></tr>`).join('') + '</table>');
   };

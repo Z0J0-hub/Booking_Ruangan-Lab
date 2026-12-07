@@ -4,7 +4,7 @@ properties([
     buildDiscarder(logRotator(numToKeepStr: '10', artifactNumToKeepStr: '10')),
     pipelineTriggers([cron('H/5 * * * *')]),
     parameters([
-        string(name: 'NOMOR_PR', defaultValue: '', trim: true, description: 'PR terbuka menuju development dari repo tim. Kosong = cari otomatis. Kode yang diperiksa adalah gabungan PR dan development.'),
+        string(name: 'NOMOR_PR', defaultValue: '', trim: true, description: 'PR terbuka menuju development atau main dari repo tim. Kosong = cari otomatis. Kode yang diperiksa adalah gabungan PR dan branch tujuan.'),
         booleanParam(name: 'PERIKSA_ULANG_PR', defaultValue: true, description: 'Periksa lagi PR saat build manual, meskipun kodenya belum berubah. Jadwal otomatis hanya memeriksa perubahan baru.'),
         string(name: 'SUPABASE_URL', defaultValue: params.SUPABASE_URL ?: env.CI_SUPABASE_URL ?: '', trim: true, description: 'Pengaturan publik untuk build. Biarkan nilai yang sudah tersimpan.'),
         string(name: 'SUPABASE_PUBLIC_KEY', defaultValue: params.SUPABASE_PUBLIC_KEY ?: env.CI_SUPABASE_PUBLIC_KEY ?: '', trim: true, description: 'Kunci publik untuk build; jangan isi password atau kunci rahasia.')
@@ -29,7 +29,7 @@ node {
                     env.VITE_SUPABASE_URL = params.SUPABASE_URL ?: env.CI_SUPABASE_URL ?: ''
                     env.VITE_SUPABASE_ANON_KEY = params.SUPABASE_PUBLIC_KEY ?: env.CI_SUPABASE_PUBLIC_KEY ?: ''
                 }
-                stage('Cari PR menuju development') {
+                stage('Cari PR menuju development atau main') {
                     def code = bat(returnStatus: true, script: '@echo off\nnode scripts/pr/plan.mjs')
                     currentBuild.description = bat(returnStdout: true, script: '@echo off\nnode scripts/pr/plan.mjs --describe').trim()
                     if (code == 3) {
@@ -38,6 +38,7 @@ node {
                         return
                     }
                     if (code != 0) { error('PR tidak dapat dipilih; lihat reports/pr/plan.json.') }
+                    env.CHANGE_TARGET = bat(returnStdout: true, script: '''@echo off\nnode -p "require('./reports/pr/plan.json').target"''').trim()
                     selected = true
                 }
                 if (!selected) { return }
@@ -62,7 +63,7 @@ if errorlevel 1 exit /b 1
                 stage('Build and Scan Docker Image') { bat 'node scripts/pr/check.mjs image' }
                 stage('STRIDE Database') {
                     withCredentials([string(credentialsId: 'supabase-stride-database-url', variable: 'STRIDE_DATABASE_URL')]) {
-                        withEnv(['CHANGE_TARGET=development', 'PROOF_GATE=none', 'RUN_STRIDE_DATABASE=true', 'STRIDE_RUNNER_TRUSTED=true', 'STRIDE_DB_HOST=aws-0-ap-southeast-1.pooler.supabase.com', 'STRIDE_ALLOW_TEST_WRITES=rollback-only', 'STRIDE_CA_FILE=security/certificates/prod-ca-2021.crt']) {
+                        withEnv(['PROOF_GATE=none', 'RUN_STRIDE_DATABASE=true', 'STRIDE_RUNNER_TRUSTED=true', 'STRIDE_DB_HOST=aws-0-ap-southeast-1.pooler.supabase.com', 'STRIDE_ALLOW_TEST_WRITES=rollback-only', 'STRIDE_CA_FILE=security/certificates/prod-ca-2021.crt']) {
                             bat '''@echo off
 node scripts/ci/policy.mjs
 if errorlevel 1 exit /b 1

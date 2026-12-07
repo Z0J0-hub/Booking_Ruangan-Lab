@@ -10,7 +10,7 @@ test('PRs to development run without database credentials, including fork PRs', 
 });
 
 test('PRs to other branches and PR jobs missing target metadata are rejected', () => {
-  assert.throws(() => validatePipelinePolicy({ CHANGE_ID: '8', CHANGE_TARGET: 'main' }));
+  assert.throws(() => validatePipelinePolicy({ CHANGE_ID: '8', CHANGE_TARGET: 'release' }));
   assert.throws(() => validatePipelinePolicy({ BRANCH_NAME: 'PR-8' }));
 });
 
