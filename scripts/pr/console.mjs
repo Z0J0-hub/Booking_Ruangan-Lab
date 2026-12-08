@@ -1,5 +1,5 @@
-import { coverage } from '../sast/semgrep.mjs';
-import { auditErrorExplanation } from './audit.mjs';
+import { coverage } from '../2-1-sast/semgrep.mjs';
+import { auditErrorExplanation } from '../2-2-sca/pr-audit.mjs';
 
 // Allowlisted metadata only; no raw process output, matched source or credentials.
 const safe = value => String(value ?? '-').replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 400);

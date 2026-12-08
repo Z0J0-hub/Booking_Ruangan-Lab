@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
-import { runStride } from '../stride/run.mjs';
+import { runStride } from '../1-2-threat-modeling/run.mjs';
 
 const schema = readFileSync(new URL('../../supabase/initial_schema.sql', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../../supabase/input_limits_migration.sql', import.meta.url), 'utf8');

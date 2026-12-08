@@ -44,9 +44,9 @@ try {
     const plugins = await (await request('/pluginManager/api/json?tree=plugins[shortName,active,version]')).json();
     console.log(JSON.stringify({ controller: data, plugins: plugins.plugins.filter((p) => ['github-branch-source', 'workflow-multibranch', 'credentials', 'cloudbees-folder'].includes(p.shortName)) }, null, 2));
   } else if (command === 'validate') {
-    for (const name of ['Jenkinsfile.dev', 'Jenkinsfile.security-proof', 'Jenkinsfile.container']) {
+    for (const name of ['Jenkinsfile.dev']) {
       const source = readFileSync(path.join(root, name), 'utf8');
-      if (name === 'Jenkinsfile.dev' && source.startsWith('// PR-only')) {
+      if (name === 'Jenkinsfile.dev' && source.trimStart().startsWith('properties([')) {
         const script = `new GroovyClassLoader(Jenkins.instance.pluginManager.uberClassLoader).parseClass(new String('${Buffer.from(source).toString('base64')}'.decodeBase64(), 'UTF-8'), 'Jenkinsfile.dev'); println('Scripted Jenkinsfile syntax valid')`;
         const result = await (await request('/scriptText', { method: 'POST', body: new URLSearchParams({ script }) })).text();
         if (!result.includes('Scripted Jenkinsfile syntax valid')) throw new Error('Scripted Jenkinsfile syntax validation failed.');
@@ -61,16 +61,17 @@ try {
   } else if (['create-snapshot', 'update-snapshot'].includes(command)) {
     if (!/^reservasi-local-[a-z0-9-]+$/.test(job)) throw new Error('Snapshot jobs must use the reservasi-local- prefix.');
     const mode = process.argv[4];
-    if (!['validation', 'proof'].includes(mode)) throw new Error('Expected validation or proof snapshot.');
-    const paths = ['.gitignore', 'CI_DEVELOPMENT.md', 'CI_SECURITY_PLAN.md', 'CI_PR_DAST.md', 'Jenkinsfile.dev', 'Jenkinsfile.security-proof', 'package.json',
-      'scripts/ci/proof-fixture.mjs', 'scripts/dast/setup-zap.ps1', 'scripts/dast/staging.mjs', 'scripts/dast/run.mjs', 'scripts/dast/run.test.mjs',
+    if (mode !== 'validation') throw new Error('Only validation snapshots are supported; the historical proof pipeline was removed.');
+    const paths = ['.gitignore', 'CI_DEVELOPMENT.md', 'Jenkinsfile.dev', 'package.json',
+      'scripts/4-1-quality-gates/proof-fixture.mjs', 'scripts/4-2-dast/setup-zap.ps1', 'scripts/4-2-dast/staging.mjs', 'scripts/4-2-dast/run.mjs', 'scripts/4-2-dast/run.test.mjs',
       'scripts/jenkins/control.mjs', 'scripts/jenkins/multibranch.xml',
       '.dockerignore', 'package-lock.json', 'docker-compose.yml', 'docker-compose.staging.yml', 'docker-compose.prod.yml',
-      'frontend/Dockerfile', 'frontend/nginx.conf', 'frontend/nginx-main.conf', 'Jenkinsfile.container',
-      'scripts/infra/setup-trivy.ps1', 'scripts/infra/scan.mjs', 'scripts/infra/scan.test.mjs', 'scripts/infra/baseline.mjs',
-      'scripts/ops/collector.mjs', 'scripts/ops/releases.mjs', 'scripts/ops/monitor.mjs', 'scripts/ops/demo.mjs',
-      'scripts/ops/security.test.mjs', 'scripts/ops/serve.mjs', 'scripts/ops/deploy.mjs',
-      'observability/prometheus.yml', 'observability/alerts.yml'];
+      'frontend/Dockerfile', 'frontend/nginx.conf', 'frontend/nginx-main.conf',
+      'scripts/shared/setup-trivy.ps1', 'scripts/shared/trivy.mjs', 'scripts/shared/trivy.test.mjs', 'scripts/3-2-iac-hardening/baseline.mjs',
+      'scripts/3-2-iac-hardening/policy.mjs', 'scripts/3-3-network-cloud/policy.mjs',
+      'scripts/5-1-logging/collector.mjs', 'scripts/5-3-incident-response/releases.mjs', 'scripts/5-2-monitoring/monitor.mjs', 'scripts/5-3-incident-response/demo.mjs',
+      'scripts/5-3-incident-response/security.test.mjs', 'scripts/5-3-incident-response/serve.mjs', 'scripts/5-3-incident-response/deploy.mjs',
+      'observability/5-2-monitoring/prometheus.yml', 'observability/5-2-monitoring/alerts.yml'];
     const files = paths.map((name) => ({ name, bytes: readFileSync(path.join(root, name)) }));
     const digest = createHash('sha256');
     for (const file of files) digest.update(file.name + '\0').update(file.bytes).update('\0');
@@ -81,7 +82,7 @@ try {
       const encoded = '[' + chunks.map((chunk) => `'${chunk}'`).join(',') + "].join('')";
       return `writeFile file: '${file.name}', text: ${encoded}, encoding: 'Base64'`;
     }).join('\n');
-    const scriptPath = mode === 'proof' ? 'Jenkinsfile.security-proof' : 'Jenkinsfile.dev';
+    const scriptPath = 'Jenkinsfile.dev';
     let script = readFileSync(path.join(root, scriptPath), 'utf8');
     const cache = path.join(root, '.tools', 'zap', 'ZAP_2.17.0_Crossplatform.zip').replaceAll('\\', '/').replaceAll("'", "\\'");
     const trivyCache = path.join(root, '.tools', 'trivy', 'trivy_0.76.2_windows-64bit.zip').replaceAll('\\', '/').replaceAll("'", "\\'");
@@ -104,10 +105,12 @@ try {
     await request(route, { method: 'POST', headers: { 'Content-Type': 'application/xml' }, body: xml });
     writeFileSync(path.join(reportDir, `${job}-source.json`), JSON.stringify({ job, sourceHash, mode, parentBranch: 'ilyas', paths, sourceMode: 'local-snapshot' }, null, 2) + '\n');
     console.log(`Prepared ${job}: ${mode}; LOCAL SNAPSHOT ${sourceHash}. No Git history changed; no build triggered.`);
-  } else if (['create-proof', 'create-validation'].includes(command)) {
+  } else if (command === 'create-proof') {
+    throw new Error('Historical proof pipeline removed; use Jenkinsfile.dev.');
+  } else if (command === 'create-validation') {
     const branch = process.argv[4] || 'ilyas';
     if (!/^[a-zA-Z0-9_./-]+$/.test(branch)) throw new Error('Invalid source branch.');
-    const scriptPath = command === 'create-proof' ? 'Jenkinsfile.security-proof' : 'Jenkinsfile.dev';
+    const scriptPath = 'Jenkinsfile.dev';
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <flow-definition><description>Security validation for reviewed source. Separate workspace; no deploy or database credentials.</description><keepDependencies>false</keepDependencies><properties/><definition class="org.jenkinsci.plugins.workflow.cps.CpsScmFlowDefinition"><scm class="hudson.plugins.git.GitSCM"><configVersion>2</configVersion><userRemoteConfigs><hudson.plugins.git.UserRemoteConfig><url>https://github.com/Z0J0-hub/Booking_Ruangan-Lab.git</url></hudson.plugins.git.UserRemoteConfig></userRemoteConfigs><branches><hudson.plugins.git.BranchSpec><name>*/${xmlEscape(branch)}</name></hudson.plugins.git.BranchSpec></branches><doGenerateSubmoduleConfigurations>false</doGenerateSubmoduleConfigurations><submoduleCfg class="empty-list"/><extensions/></scm><scriptPath>${scriptPath}</scriptPath><lightweight>true</lightweight></definition><triggers/><disabled>false</disabled></flow-definition>`;
     await request(`/createItem?name=${encodeURIComponent(job)}`, { method: 'POST', headers: { 'Content-Type': 'application/xml' }, body: xml });

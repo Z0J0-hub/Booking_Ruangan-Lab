@@ -3,13 +3,13 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { projectRoot, planFile, github, validatePr, scanKey } from './plan.mjs';
 import { preparePrSource } from './source.mjs';
-import { runSast } from '../ci/sast.mjs';
-import { runPrAudit } from './audit.mjs';
-import { runInfra } from '../infra/scan.mjs';
+import { runSast } from '../2-1-sast/sast.mjs';
+import { runPrAudit } from '../2-2-sca/pr-audit.mjs';
+import { runInfra } from '../shared/trivy.mjs';
 import { runPrBuild } from './build.mjs';
-import { runPrImage } from './image.mjs';
-import { runSecretScan } from '../ci/secrets.mjs';
-import { runStride } from '../stride/run.mjs';
+import { runPrImage } from '../3-1-container-image/image.mjs';
+import { runSecretScan } from '../2-3-secrets/secrets.mjs';
+import { runStride } from '../1-2-threat-modeling/run.mjs';
 import { cleanupPr } from './cleanup.mjs';
 import { auditConsole, sastConsole } from './console.mjs';
 
@@ -56,13 +56,25 @@ export async function executeCheck(command) {
     cleanupPr();
     return 0;
   }
-  const state = context(); const report = JSON.parse(readFileSync(reportFile, 'utf8'));
-  const provenance = { number: state.number, source: state.branch, target: state.target, head: state.head, base: state.base, merge: state.merge, scannerRevision: state.scannerRevision };
+  const state = context();
+  const report = JSON.parse(readFileSync(reportFile, 'utf8'));
+  const provenance = {
+    number: state.number,
+    source: state.branch,
+    target: state.target,
+    head: state.head,
+    base: state.base,
+    merge: state.merge,
+    scannerRevision: state.scannerRevision,
+  };
   if (command === 'complete') {
     const latest = validatePr(await github(`/pulls/${state.number}`));
     if (latest.target !== state.target || latest.head !== state.head || latest.base !== state.base || latest.source !== provenance.source) throw new Error('PR_CHANGED_DURING_CHECKS');
     if (!checksComplete(report.checks)) throw new Error('INCOMPLETE_PR_CHECKS');
-    report.status = 'passed'; report.exitCode = 0; save(report); return 0;
+    report.status = 'passed';
+    report.exitCode = 0;
+    save(report);
+    return 0;
   }
   if (!checks.includes(command)) throw new Error('UNKNOWN_PR_CHECK');
   let result;
@@ -72,7 +84,9 @@ export async function executeCheck(command) {
   if (command === 'audit') result = runPrAudit({ source: state.source, provenance });
   if (command === 'sast') result = await runSast({ root: state.source });
   if (command === 'build') result = runPrBuild({ source: state.source, files: state.files, provenance });
-  if (command === 'image') result = runPrImage({ source: state.source, provenance });
+  if (command === 'image') {
+    result = runPrImage({ source: state.source, provenance });
+  }
   if (command === 'stride') result = await runStride({ env: { ...process.env, GIT_COMMIT: state.merge }, reportDir: path.join(state.source, 'reports', 'stride') });
   if (command === 'audit' || command === 'sast') {
     const summary = command === 'audit' ? auditConsole(result) : sastConsole(result);
@@ -82,7 +96,10 @@ export async function executeCheck(command) {
   publish(state, command);
   report.checks[command] = { status: result.status, exitCode: result.exitCode, code: result.code || null,
     ...(command === 'audit' ? { vulnerabilities: result.vulnerabilities } : {}), ...(command === 'sast' ? { findings: result.findings.length } : {}) };
-  if (result.exitCode !== 0) { report.status = result.exitCode === 1 ? 'blocked' : 'error'; report.exitCode = result.exitCode; }
+  if (result.exitCode !== 0) {
+    report.status = result.exitCode === 1 ? 'blocked' : 'error';
+    report.exitCode = result.exitCode;
+  }
   save(report);
   console.log(`PR ${command}: ${result.status}; exit=${result.exitCode}; merge=${state.merge.slice(0, 8)}`);
   if (result.exitCode === 0 && command === 'build') {

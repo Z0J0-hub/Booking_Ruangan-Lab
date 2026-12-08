@@ -153,13 +153,8 @@ pipeline {
         stage('Docker Build & Push') {
             steps {
                 script {
-                    // Build backend image
                     sh "docker build -f backend/Dockerfile -t ${DOCKER_IMAGE_BACKEND} -t ${DOCKER_REGISTRY}/YOUR_USERNAME/lab-booking-backend:latest backend/"
-
-                    // Build frontend image
                     sh "docker build -f frontend/Dockerfile -t ${DOCKER_IMAGE_FRONTEND} -t ${DOCKER_REGISTRY}/YOUR_USERNAME/lab-booking-frontend:latest ."
-
-                    // Push images to registry
                     withDockerRegistry([url: DOCKER_REGISTRY, credentialsId: 'docker-hub-credentials']) {
                         sh "docker push ${DOCKER_IMAGE_BACKEND}"
                         sh "docker push ${DOCKER_REGISTRY}/YOUR_USERNAME/lab-booking-backend:latest"
@@ -249,7 +244,6 @@ pipeline {
 
     post {
         always {
-            // Clean up workspace
             cleanWs()
         }
 
