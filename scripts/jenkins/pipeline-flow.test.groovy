@@ -1,5 +1,5 @@
 def pipelineFile = new File(args ? args[0] : 'Jenkinsfile.dev')
-def runPipeline = { int discoveryCode, boolean timer, boolean prepareFails ->
+def runPipeline = { int discoveryCode, boolean timer, boolean prepareFails, String requestedPr = null ->
     def stages = []
     def commands = []
     def environment = [:]
@@ -8,7 +8,7 @@ def runPipeline = { int discoveryCode, boolean timer, boolean prepareFails ->
     int archives = 0
     int credentials = 0
     def binding = new Binding([
-        params: [NOMOR_PR: '11'], env: environment,
+        params: [NOMOR_PR: requestedPr != null ? requestedPr : (timer ? '' : '11')], env: environment,
         currentBuild: build, scm: 'test-scm',
         disableConcurrentBuilds: { -> null }, logRotator: { Map m -> m },
         buildDiscarder: { Object value -> value }, cron: { String value -> value },
@@ -61,6 +61,11 @@ assert ready.commands.any { it.contains('finalize.mjs') }
 assert ready.credentials == 3
 assert ready.archives == 1
 println 'PASS: a ready PR still executes all mandatory checks'
+
+def combinedCause = runPipeline(0, true, false, '21')
+assert combinedCause.env.PR_NUMBER == '21'
+assert combinedCause.env.PR_FORCE_RESCAN == 'true'
+println 'PASS: an explicit PR number wins when a scheduled trigger joins the manual queue item'
 
 def invalid = runPipeline(2, false, false)
 assert invalid.failure != null
