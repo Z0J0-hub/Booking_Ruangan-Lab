@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getJenkinsBuilds, jenkinsResponse, rejectIfNotAdmin } from "@/lib/monitoring/jenkins.server";
+import { getJenkinsBuilds, rejectIfNotAdmin } from "@/lib/monitoring/jenkins.server";
+import { buildQueryResponse } from "@/lib/monitoring/build-query";
 
 export const Route = createFileRoute("/api/v1/admin/jenkins/builds")({
   server: {
@@ -7,7 +8,7 @@ export const Route = createFileRoute("/api/v1/admin/jenkins/builds")({
       GET: async ({ request }) => {
         const denied = rejectIfNotAdmin(request);
         if (denied) return denied;
-        return jenkinsResponse(getJenkinsBuilds());
+        return buildQueryResponse(request, getJenkinsBuilds);
       },
     },
   },
