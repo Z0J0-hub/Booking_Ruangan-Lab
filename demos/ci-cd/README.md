@@ -6,6 +6,9 @@ dan owasp2025-a05-dynamic-eval, lalu menghentikan build dan image scan. Jangan m
 Branch demo berasal dari ilyas dan PR menuju development. Main tidak diubah.
 Jenkinsfile.demo dipin ke commit terpercaya pada job terpisah, tanpa cron.
 Dashboard dan Jenkinsfile.dev yang ada tetap utuh.
+Pemicu dapat mengirim metadata publik PR melalui DEMO_PR_METADATA untuk
+menghindari limit API anonim. Head PR, base dan source branch diverifikasi
+terhadap refs Git sebelum scan dan saat finalisasi. Token tetap di pemicu lokal.
 
 Urutan gate: snapshot merge PR yang tepat, secret seluruh snapshot, konfigurasi
 container demo, audit semua dependency demo termasuk development, SAST source
