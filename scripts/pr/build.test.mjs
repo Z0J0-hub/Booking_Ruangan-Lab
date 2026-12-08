@@ -12,15 +12,15 @@ test('PR build accepts reviewed inputs but rejects modified code, configs, depen
   const root = mkdtempSync(path.join(os.tmpdir(), 'reservasi-reviewed-build-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const trusted = path.join(root, 'trusted'); const source = path.join(root, 'source');
-  const names = ['src/main.tsx', 'package.json', 'package-lock.json', 'vite.config.ts'];
+  const names = ['src/main.tsx', 'package.json', 'package-lock.json', 'vite.config.ts', 'scripts/plugin.mjs', 'server/middleware.mjs', '.grok/app-env.json'];
   for (const directory of [trusted, source]) {
     mkdirSync(path.join(directory, 'src'), { recursive: true });
-    for (const name of names) writeFileSync(path.join(directory, name), name.endsWith('.json') ? '{}' : 'export const approved = true;');
+    for (const name of names) { mkdirSync(path.dirname(path.join(directory, name)), { recursive: true }); writeFileSync(path.join(directory, name), name.endsWith('.json') ? '{}' : 'export const approved = true;'); }
   }
   assert.equal(spawnSync('git', ['init', '--quiet'], { cwd: trusted }).status, 0);
   assert.equal(spawnSync('git', ['add', '.'], { cwd: trusted }).status, 0);
   validateReviewedBuild(source, names, trusted);
-  for (const name of ['src/main.tsx', 'package-lock.json', 'vite.config.ts']) {
+  for (const name of ['src/main.tsx', 'package-lock.json', 'vite.config.ts', 'scripts/plugin.mjs', 'server/middleware.mjs', '.grok/app-env.json']) {
     writeFileSync(path.join(source, name), 'unreviewed changes');
     assert.throws(() => validateReviewedBuild(source, names, trusted), /BUILD_SOURCE_REVIEW_REQUIRED/);
     writeFileSync(path.join(source, name), name.endsWith('.json') ? '{}' : 'export const approved = true;');

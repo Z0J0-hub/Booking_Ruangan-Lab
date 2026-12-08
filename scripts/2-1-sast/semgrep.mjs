@@ -8,7 +8,7 @@ const project = fileURLToPath(new URL('../..', import.meta.url));
 export const configFile = path.join(project, 'security', '2-1-sast', 'owasp-2025.yaml');
 export const rules = parse(readFileSync(configFile, 'utf8')).rules;
 export const categories = [...new Set(rules.flatMap((rule) => rule.metadata.owasp))].sort();
-const defaultPatterns = ['src/**/*.{js,jsx,mjs,cjs,ts,tsx}', 'scripts/**/*.{js,jsx,mjs,cjs,ts,tsx}', 'backend/**/*.{js,jsx,mjs,cjs,ts,tsx}', '*.config.{js,ts}'];
+const defaultPatterns = ['src/**/*.{js,jsx,mjs,cjs,ts,tsx}', 'public/**/*.js', 'scripts/**/*.{js,jsx,mjs,cjs,ts,tsx}', 'backend/**/*.{js,jsx,mjs,cjs,ts,tsx}', '*.config.{js,ts}'];
 const excluded = ['node_modules', '.git', '.tools', '.runtime', 'reports', 'dist'];
 export function runSemgrep({ root = project, files } = {}) {
   const directory = path.join(root, 'reports', 'sast'); mkdirSync(directory, { recursive: true });

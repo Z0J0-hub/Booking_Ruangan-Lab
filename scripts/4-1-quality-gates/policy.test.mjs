@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validatePipelinePolicy } from './policy.mjs';
+import { readFileSync } from 'node:fs';
+import { validatePipelinePolicy, approvedStrideHost } from './policy.mjs';
 
 test('PRs to development run without database credentials, including fork PRs', () => {
   for (const source of ['feature/security', 'fork:feature/security']) {
@@ -30,10 +31,15 @@ test('manual source-only checks remain available on the existing development bra
 
 test('PR database checks require the pinned trusted runner, rollback approval and exact approved host', () => {
   const approved = { CI_RUN_MODE: 'pr', CHANGE_TARGET: 'development', RUN_STRIDE_DATABASE: 'true', STRIDE_RUNNER_TRUSTED: 'true',
-    STRIDE_ALLOW_TEST_WRITES: 'rollback-only', STRIDE_DB_HOST: 'aws-0-ap-southeast-1.pooler.supabase.com' };
+    STRIDE_ALLOW_TEST_WRITES: 'rollback-only', STRIDE_DB_HOST: approvedStrideHost };
   assert.deepEqual(validatePipelinePolicy(approved), { changeRequest: true, databaseRequested: true });
   for (const field of ['STRIDE_RUNNER_TRUSTED', 'STRIDE_ALLOW_TEST_WRITES', 'STRIDE_DB_HOST']) assert.throws(() => validatePipelinePolicy({ ...approved, [field]: '' }));
   assert.throws(() => validatePipelinePolicy({ ...approved, STRIDE_DB_HOST: 'other.example' }));
+});
+
+test('Jenkins database binding and the approval policy use the same host', () => {
+  const pipeline = readFileSync(new URL('../../Jenkinsfile.dev', import.meta.url), 'utf8');
+  assert.ok(pipeline.includes('STRIDE_DB_HOST=' + approvedStrideHost));
 });
 
 test('proof mode rejects unknown values, PRs, and database access', () => {

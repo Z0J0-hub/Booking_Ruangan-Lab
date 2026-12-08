@@ -12,6 +12,7 @@ export function isFramed(): boolean {
   try {
     return window.self !== window.top;
   } catch {
+    console.warn("[app-data] Frame detection unavailable; opening sign-in separately.");
     return true;
   }
 }

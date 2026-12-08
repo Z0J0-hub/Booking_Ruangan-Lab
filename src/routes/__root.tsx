@@ -3,7 +3,6 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
-const themeBoot = `(function(){try{var t=localStorage.getItem('monitoring-theme');var d=t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');}catch(e){}})();`;
 
 export const Route = createRootRoute({
   head: () => ({
@@ -33,7 +32,7 @@ export const Route = createRootRoute({
   component: () => (
     <html lang="id" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
+        <script src="/theme-boot.js" />
         <HeadContent />
       </head>
       <body>

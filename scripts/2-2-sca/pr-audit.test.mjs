@@ -22,6 +22,24 @@ function response(counts = {}) {
     stdout: JSON.stringify({ metadata: { vulnerabilities }, vulnerabilities: {} }) };
 }
 
+test('pinned flat overrides are audited faithfully and must match every lock entry', t => {
+  const { root, manifest, lock } = fixture(t);
+  manifest.overrides = { lodash: '4.17.21' };
+  validateAuditInput(manifest, lock);
+  writeFileSync(path.join(root, 'package.json'), JSON.stringify(manifest));
+  const report = runPrAudit({ source: root, runner(_exe, _args, options) {
+    assert.deepEqual(JSON.parse(readFileSync(path.join(options.cwd, 'package.json'))).overrides, manifest.overrides);
+    return response({ high: 1 });
+  } });
+  assert.equal(report.status, 'blocked');
+  for (const override of ['file:../payload', 'https://example.org/x', '$lodash', { '.': '4.17.21' }]) {
+    assert.throws(() => validateAuditInput({ ...manifest, overrides: { lodash: override } }, lock), /UNSUPPORTED_PR_OVERRIDES/);
+  }
+  const stale = structuredClone(lock);
+  stale.packages['node_modules/parent/node_modules/lodash'] = { version: '4.17.20' };
+  assert.throws(() => validateAuditInput(manifest, stale), /PR_OVERRIDE_LOCK_MISMATCH/);
+});
+
 test('PR audit uses only package files, no lifecycle scripts/config/credentials, and removes its scratch', t => {
   const { root } = fixture(t); let cwd;
   const report = runPrAudit({ source: root, runner(executable, args, options) {

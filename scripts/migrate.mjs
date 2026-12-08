@@ -66,7 +66,7 @@ async function main() {
         try {
           await client.query("ROLLBACK");
         } catch {
-          // ROLLBACK fails when the connection died — keep the original error.
+          console.warn("[migrate] Rollback failed; preserving the original migration error.");
         }
         throw err;
       }

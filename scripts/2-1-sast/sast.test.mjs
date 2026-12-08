@@ -36,6 +36,15 @@ test('safe typed React source passes', async (t) => {
   assert.equal(result.scannedFiles, 1);
 });
 
+test('disabled inline config notices are not parse errors and cannot suppress real rules', async t => {
+  const safe = fixture(t, '/* eslint-disable unknown-rule */\nexport const ok = true;');
+  assert.equal((await runSast(safe)).status, 'passed');
+  writeFileSync(path.join(safe.root, safe.files[0]), '/* eslint-disable no-eval */\neval(input);');
+  const result = await runSast(safe);
+  assert.equal(result.status, 'blocked');
+  assert.ok(result.findings.some(finding => finding.rule === 'no-eval'));
+});
+
 test('invalid syntax and missing input fail closed and overwrite previous success', async (t) => {
   const options = fixture(t, 'export const ok = true;');
   assert.equal((await runSast(options)).exitCode, 0);
