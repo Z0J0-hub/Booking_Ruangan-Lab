@@ -1,0 +1,18 @@
+title = "Reservasi: default rules and Supabase secret keys"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase privileged secret key"
+regex = '''\bsb_secret_[A-Za-z0-9_-]{20,}\b'''
+keywords = ["sb_secret_"]
+
+[[rules]]
+id = "hardcoded-sensitive-assignment"
+description = "Hardcoded API token, password or signing secret"
+regex = '''(?i)(?:api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|jwt[_-]?secret|password|passwd)\s*[:=]\s*["']([a-zA-Z0-9_./+@!#$%^&*=-]{12,})["']'''
+secretGroup = 1
+entropy = 3.5
+keywords = ["key", "token", "secret", "password", "passwd"]

@@ -18,7 +18,33 @@
     "check:auth": "node scripts/check-auth-invariant.mjs",
     "test": "node --test 'scripts/**/*.test.mjs' && node --experimental-strip-types --test src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/preview-path-prefix.test.ts",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "ci:audit": "node scripts/2-2-sca/audit.mjs",
+    "ci:sast": "node scripts/2-1-sast/sast.mjs",
+    "ci:sast:setup": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/2-1-sast/setup-semgrep.ps1",
+    "ci:pr:plan": "node scripts/pr/plan.mjs",
+    "ci:pr:check": "node scripts/pr/check.mjs",
+    "ci:dast:setup": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/4-2-dast/setup-zap.ps1",
+    "ci:dast": "node scripts/4-2-dast/run.mjs",
+    "ci:infra:setup": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/shared/setup-trivy.ps1",
+    "ci:infra": "node scripts/shared/trivy.mjs config",
+    "ci:image": "node scripts/shared/trivy.mjs image",
+    "docker:scan": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/3-1-container-image/container.ps1",
+    "docker:install": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/3-1-container-image/install-docker.ps1",
+    "docker:up": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/3-1-container-image/container.ps1 -Start",
+    "ops:drill": "node scripts/5-3-incident-response/demo.mjs",
+    "ops:serve": "node scripts/5-3-incident-response/serve.mjs",
+    "ops:deploy": "node scripts/5-3-incident-response/deploy.mjs",
+    "test:ci": "node --test scripts/2-1-sast/*.test.mjs scripts/4-2-dast/*.test.mjs scripts/1-2-threat-modeling/*.test.mjs scripts/2-2-sca/*.test.mjs scripts/4-1-quality-gates/*.test.mjs scripts/2-3-secrets/*.test.mjs scripts/3-1-container-image/*.test.mjs scripts/shared/*.test.mjs scripts/5-3-incident-response/*.test.mjs scripts/jenkins/*.test.mjs scripts/pr/*.test.mjs scripts/supabase/check.test.mjs",
+    "test:secret-gate": "node --test scripts/2-3-secrets/secret-gate.integration.mjs",
+    "ci:secrets": "node scripts/2-3-secrets/secrets.mjs",
+    "ci:secrets:staged": "node scripts/2-3-secrets/secrets.mjs --staged",
+    "ci:secrets:history": "node scripts/2-3-secrets/secrets.mjs --history",
+    "secrets:hooks": "node scripts/2-3-secrets/install-secret-hooks.mjs",
+    "secrets:store": "node scripts/jenkins/credentials.mjs",
+    "ci:secrets:setup": "node scripts/2-3-secrets/gitleaks-tool.mjs",
+    "ci:stride": "node scripts/1-2-threat-modeling/run.mjs",
+    "supabase:check": "node scripts/supabase/check.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
@@ -93,6 +119,8 @@
     "globals": "^15.15.0",
     "playwright": "^1.62.0",
     "prettier": "^3.4.0",
-    "typescript-eslint": "^8.56.1"
+    "typescript-eslint": "^8.56.1",
+    "eslint-plugin-security": "3.0.1",
+    "yaml": "2.9.1"
   }
 }

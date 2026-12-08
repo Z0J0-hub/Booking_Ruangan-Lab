@@ -1,0 +1,2 @@
+#!/bin/sh
+node scripts/2-3-secrets/secrets.mjs --pre-push
