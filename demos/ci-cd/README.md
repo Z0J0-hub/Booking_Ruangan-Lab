@@ -1,5 +1,8 @@
 # Demo CI/CD terpisah
 
+Skenario 2: input pengguna diteruskan ke eval(). SAST harus menemukan no-eval
+dan owasp2025-a05-dynamic-eval, lalu menghentikan build dan image scan. Jangan merge.
+
 Branch demo berasal dari ilyas dan PR menuju development. Main tidak diubah.
 Jenkinsfile.demo dipin ke commit terpercaya pada job terpisah, tanpa cron.
 Dashboard dan Jenkinsfile.dev yang ada tetap utuh.
