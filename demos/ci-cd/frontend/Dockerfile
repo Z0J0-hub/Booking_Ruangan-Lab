@@ -15,6 +15,9 @@ RUN npm run build
 
 FROM ghcr.io/nginx/nginx-unprivileged:1.30.8-alpine-slim@sha256:b0e2380aaf8e6e64528e8e3bd2ca580c358b510388395d65aead739a0eb56b7b AS production
 
+USER 0
+RUN apk add --no-cache --upgrade busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 zlib=1.4-r0
+
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
