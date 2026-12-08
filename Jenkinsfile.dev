@@ -49,7 +49,7 @@ node {
                         deleteDir()
                     }
 
-                    def timer = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
+                    def timer = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty() && !(params.NOMOR_PR ?: '').trim()
                     env.PR_NUMBER = timer ? '' : (params.NOMOR_PR ?: '')
                     env.PR_FORCE_RESCAN = timer ? 'false' : 'true'
                     echo timer ? 'Pemeriksaan terjadwal: hanya kode PR yang berubah.' : 'Pemeriksaan manual: selalu scan ulang PR dari awal, meskipun kode belum berubah.'
