@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, cpSync } from 'node
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { makePlan, github, validatePr } from '../pr/plan.mjs';
+import { makePlan, github, validatePr, repository } from '../pr/plan.mjs';
 import { preparePrSource } from '../pr/source.mjs';
 import { validateReviewedBuild } from '../pr/build.mjs';
 import { runSecretScan } from '../2-3-secrets/secrets.mjs';
@@ -24,16 +24,35 @@ const save = report => writeFileSync(summaryFile, JSON.stringify(report, null, 2
 const readState = () => JSON.parse(readFileSync(stateFile, 'utf8'));
 const command = process.argv[2];
 
+function verifyGitRefs(plan) {
+  const refs = new Map([
+    [`refs/pull/${plan.number}/head`, plan.head],
+    [`refs/heads/${plan.target}`, plan.base],
+    [`refs/heads/${plan.sourceBranch || plan.source}`, plan.head],
+  ]);
+  const execution = spawnSync('git', ['-c', 'credential.helper=', 'ls-remote', '--exit-code', `https://github.com/${repository}.git`, ...refs.keys()], {
+    encoding: 'utf8', windowsHide: true, timeout: 60_000, maxBuffer: 128_000,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+  });
+  if (execution.status !== 0 || execution.error) throw new Error('DEMO_PR_REF_CHECK_FAILED');
+  const actual = new Map(execution.stdout.trim().split(/\r?\n/).map(line => { const [sha, ref] = line.split(/\s+/); return [ref, sha]; }));
+  if (actual.size !== refs.size || [...refs].some(([ref, sha]) => actual.get(ref) !== sha)) throw new Error('PR_CHANGED_DURING_DEMO');
+}
+
 try {
   if (command === 'prepare') {
     const number = process.env.NOMOR_PR || '';
     if (!/^[1-9][0-9]*$/.test(number)) throw new Error('EXPLICIT_DEMO_PR_NUMBER_REQUIRED');
-    const plan = await makePlan({ force: true, prNumber: number, revision: process.env.GIT_COMMIT });
+    const supplied = process.env.DEMO_PR_METADATA ? JSON.parse(process.env.DEMO_PR_METADATA) : null;
+    if (!/^[a-f0-9]{40}$/.test(process.env.GIT_COMMIT || '')) throw new Error('TRUSTED_SCANNER_REVISION_REQUIRED');
+    const plan = supplied ? { ...validatePr(supplied), scannerRevision: process.env.GIT_COMMIT } : await makePlan({ force: true, prNumber: number, revision: process.env.GIT_COMMIT });
+    if (plan.number !== Number(number)) throw new Error('DEMO_PR_METADATA_MISMATCH');
     if (plan.target !== 'development' || !plan.source.startsWith('demo/ci-')) throw new Error('DEMO_PR_BRANCH_REQUIRED');
+    verifyGitRefs(plan);
     const snapshot = preparePrSource(plan, runtime);
     const source = path.join(snapshot.source, 'demos', 'ci-cd');
     if (!existsSync(path.join(source, 'package-lock.json'))) throw new Error('DEMO_PACKAGE_REQUIRED');
-    const state = { ...plan, ...snapshot, sourceBranch: plan.source, snapshot: snapshot.source, source };
+    const state = { ...plan, ...snapshot, suppliedMetadata: Boolean(supplied), sourceBranch: plan.source, snapshot: snapshot.source, source };
     writeFileSync(stateFile, JSON.stringify(state));
     save({ status: 'running', exitCode: 2, number: plan.number, head: plan.head, base: plan.base,
       merge: snapshot.merge, scannerRevision: plan.scannerRevision, checks: {},
@@ -42,8 +61,11 @@ try {
   } else if (command === 'complete') {
     const state = readState();
     const report = JSON.parse(readFileSync(summaryFile, 'utf8'));
-    const latest = validatePr(await github(`/pulls/${state.number}`));
-    if (latest.head !== state.head || latest.base !== state.base || latest.target !== state.target || latest.source !== state.sourceBranch) throw new Error('PR_CHANGED_DURING_DEMO');
+    verifyGitRefs(state);
+    if (!state.suppliedMetadata) {
+      const latest = validatePr(await github(`/pulls/${state.number}`));
+      if (latest.head !== state.head || latest.base !== state.base || latest.target !== state.target || latest.source !== state.sourceBranch) throw new Error('PR_CHANGED_DURING_DEMO');
+    }
     if (!steps.every(step => report.checks[step]?.status === 'passed' && report.checks[step]?.exitCode === 0)) throw new Error('INCOMPLETE_DEMO_CHECKS');
     report.status = 'passed'; report.exitCode = 0; save(report);
     console.log(`Demo PR #${state.number}: ALL CHECKS PASSED.`);
@@ -85,7 +107,7 @@ try {
     process.exitCode = result.exitCode;
   }
 } catch (error) {
-  const code = /^[A-Z_]+$/.test(error.message) ? error.message : 'DEMO_STEP_ERROR';
+  const code = /^[A-Z0-9_]+$/.test(error.message) ? error.message : 'DEMO_STEP_ERROR';
   if (existsSync(summaryFile)) { const report = JSON.parse(readFileSync(summaryFile, 'utf8')); report.status = 'error'; report.exitCode = 2; report.code = code; save(report); }
   console.error(code); process.exitCode = 2;
 }
