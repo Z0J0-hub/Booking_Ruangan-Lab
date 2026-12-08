@@ -92,6 +92,17 @@ node {
                     return
                 }
 
+                stage('Periksa konflik PR sebelum merge') {
+                    def mergeCode = bat(returnStatus: true, script: '@echo off\nnode scripts/pr/mergeability.mjs')
+                    if (mergeCode == 1) {
+                        currentBuild.description = (currentBuild.description ?: '') + ' | KONFLIK; belum di-merge'
+                        error('PR KONFLIK dengan branch tujuan. Scan dihentikan sebelum merge; lihat reports/pr/mergeability.json.')
+                    }
+                    if (mergeCode != 0) {
+                        error('Pemeriksaan konflik PR gagal; bukan hasil scan bersih. Lihat reports/pr/mergeability.json.')
+                    }
+                }
+
                 stage('Siapkan alat pemeriksa') {
                     bat '''@echo off
 call npm.cmd ci --no-audit --no-fund
