@@ -22,3 +22,9 @@ Hasil berada di artifact reports/demo-ci/summary.json dan dist/. Status Jenkins
 merupakan bukti run demo; GitHub required checks belum dipasang. Cakupan ini tidak
 mengklaim dashboard utama lolos, tidak menjalankan DAST/STRIDE atau migrasi DB,
 dan tidak push registry maupun deploy staging/produksi.
+
+Image demo memakai Nginx Slim dengan digest tetap, lalu memperbarui BusyBox ke
+1.37.0-r32 dan zlib ke 1.4-r0 untuk menutup temuan scan pada base image. Langkah
+apk berasal dari template demo terpercaya, tidak pernah dari Dockerfile PR.
+Runtime kembali ke user 101:101. Arsip image final tetap dipindai tanpa
+pengecualian CVE atau ignore-unfixed; HIGH/CRITICAL/UNKNOWN tetap memblokir.
