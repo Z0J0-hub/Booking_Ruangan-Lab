@@ -183,14 +183,14 @@ function killPid(pid, signal) {
     try {
       process.kill(-pid, signal);
       return;
-    } catch {
-      // The group exited between the pgid read and the signal.
+    } catch (error) {
+      if (error.code !== "ESRCH") throw error;
     }
   }
   try {
     process.kill(pid, signal);
-  } catch {
-    // Exited between the liveness check and the signal.
+  } catch (error) {
+    if (error.code !== "ESRCH") throw error;
   }
 }
 
@@ -231,7 +231,7 @@ function pidsForSocketInodes(inodes) {
           break;
         }
       } catch {
-        // fd closed mid-scan.
+        continue;
       }
     }
   }

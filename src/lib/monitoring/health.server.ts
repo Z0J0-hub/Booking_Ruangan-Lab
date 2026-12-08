@@ -45,7 +45,7 @@ async function memoryGb(): Promise<{ used: number; total: number }> {
     const match = /^MemAvailable:\s+(\d+)\s+kB/m.exec(text);
     if (match) available = Number(match[1]) * 1024;
   } catch {
-    // freemem is the fallback when meminfo is unreadable
+    available = os.freemem();
   }
   const used = Math.max(0, totalBytes - available);
   const gb = 1024 ** 3;

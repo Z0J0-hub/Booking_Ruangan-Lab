@@ -27,7 +27,7 @@ Urutan: siapkan pipeline → cari PR → siapkan scanner → ambil snapshot merg
 | Gate image | HIGH/CRITICAL/UNKNOWN atau error memblokir; tidak memakai ignore-unfixed |
 | Database | Runner terpercaya menguji RLS/constraint/audit pada database yang disetujui, transaksi selalu rollback |
 
-Tahap image mencatat tag, Image ID, SHA-256 arsip, dan revisi merge/scanner. Konteks hanya memuat dist serta runtime terpercaya; Dockerfile executable PR tidak dijalankan. Arsip sementara dan image pemeriksaan dibersihkan. Backend distroless belum terhubung ke tahap ini. Tidak ada push registry atau deployment.
+Tahap image mencatat tag, Image ID, SHA-256 arsip, dan revisi merge/scanner. Untuk TanStack SSR, build menggunakan CI_RUNTIME_PRESET=node-server dan menghasilkan .output/server/index.mjs. Runtime memakai Node 24 dengan digest tetap, user 101:101, serta tanpa npm/Yarn saat runtime. Frontend statis lama tetap didukung. Konteks hanya memuat hasil build serta runtime terpercaya; Dockerfile executable PR tidak dijalankan. Arsip sementara dan image pemeriksaan dibersihkan. Backend distroless belum terhubung ke tahap ini. Tidak ada push registry atau deployment.
 
 Status passed berarti pemeriksaan terkait lolos; blocked berarti gate menolak temuan; error berarti alat/config/layanan gagal. Tahap yang dilewati bukan hasil lolos. Laporan tetap diarsipkan ketika gagal.
 
@@ -51,3 +51,11 @@ node scripts/jenkins/control.mjs update-build-form reservasi-pipeline
 Pencegahan secret lokal: `npm.cmd run ci:secrets:setup`, `npm.cmd run secrets:hooks`, dan `npm.cmd run ci:secrets`. Pemeriksaan history tersedia lewat `npm.cmd run ci:secrets:history`. Hook bukan pengganti enforcement server. Secret yang bocor harus dicabut/dirotasi.
 
 Minimalisasi dan total scan: [RINGKASAN_SCAN.md](../3-1-container-image/RINGKASAN_SCAN.md). Status bukti: [RUBRIK_STATUS.md](../../RUBRIK_STATUS.md).
+
+## Audit manifest dan build terpercaya
+
+Override dependency datar dengan versi tepat didukung jika seluruh entri lockfile terkait cocok. Override bertingkat, alias, URL atau path lokal tetap ditolak. Manifest audit mempertahankan override yang telah divalidasi dan tidak menjalankan lifecycle script.
+
+Baseline build mencakup src, public, server, scripts, migrations, konfigurasi root dan .grok/app-env.json. Perubahan pada plugin build atau helper server juga memerlukan review dan pembaruan pin. Build tidak menjalankan db:migrate dan tidak menerima credential database. Profil Vercel tetap menjadi default di luar build image CI.
+
+Untuk memeriksa pipeline asli, gunakan job reservasi-pipeline dan Jenkinsfile.dev. Status job demo terpisah bukan bukti keberhasilan job ini. FAILURE dengan status blocked berarti gate menemukan masalah; status error berarti pemeriksaan tidak selesai. Periksa reports/pr/summary.json dan laporan tahap terkait.

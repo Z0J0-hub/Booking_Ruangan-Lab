@@ -120,7 +120,7 @@ export function installPreviewHostBridge(
       originalReplaceState(marked, "", window.location.href);
     }
   } catch {
-    // ignore if the document cannot be marked
+    console.warn("[preview-bridge] History initialization failed.");
   }
 
   const post = (message: object) => {
@@ -157,7 +157,7 @@ export function installPreviewHostBridge(
       window.history.pushState(window.history.state, "", next);
       window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
     } catch {
-      // ignore malformed paths
+      return;
     }
   };
 

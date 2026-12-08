@@ -420,7 +420,7 @@ function useTheme() {
     try {
       localStorage.setItem("monitoring-theme", next ? "dark" : "light");
     } catch {
-      // private mode — the class still flips for this visit
+      console.warn("[theme] Preference persistence unavailable for this session.");
     }
     setDark(next);
   };

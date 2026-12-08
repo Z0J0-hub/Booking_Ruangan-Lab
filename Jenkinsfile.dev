@@ -49,7 +49,7 @@ node {
                         deleteDir()
                     }
 
-                    def timer = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
+                    def timer = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty() && !(params.NOMOR_PR ?: '').trim()
                     env.PR_NUMBER = timer ? '' : (params.NOMOR_PR ?: '')
                     env.PR_FORCE_RESCAN = timer ? 'false' : 'true'
                     echo timer ? 'Pemeriksaan terjadwal: hanya kode PR yang berubah.' : 'Pemeriksaan manual: selalu scan ulang PR dari awal, meskipun kode belum berubah.'
@@ -59,10 +59,10 @@ node {
                 }
 
                 stage('Cari PR menuju development atau main') {
-                    def code = bat(
-                        returnStatus: true,
-                        script: '@echo off\nnode scripts/pr/plan.mjs'
-                    )
+                    def code
+                    withCredentials([string(credentialsId: 'github-pr-metadata', variable: 'PR_GITHUB_TOKEN')]) {
+                        code = bat(returnStatus: true, script: '@echo off\nnode scripts/pr/plan.mjs')
+                    }
                     currentBuild.description = bat(
                         returnStdout: true,
                         script: '@echo off\nnode scripts/pr/plan.mjs --describe'
@@ -138,7 +138,7 @@ if errorlevel 1 exit /b 1
                 }
 
                 stage('Container Image Scanning - Trivy') {
-                    echo 'Membangun image frontend dengan runtime Nginx Alpine Slim, lalu memindai image hasil build. HIGH/CRITICAL atau error memblokir kelanjutan pipeline.'
+                    echo 'Mengemas hasil build aplikasi ke runtime terpercaya: Node untuk TanStack SSR, Nginx untuk frontend statis. Image final dipindai; HIGH/CRITICAL/UNKNOWN atau error memblokir pipeline.'
                     bat 'node scripts/pr/check.mjs image'
                 }
 
@@ -153,7 +153,7 @@ if errorlevel 1 exit /b 1
                             'PROOF_GATE=none',
                             'RUN_STRIDE_DATABASE=true',
                             'STRIDE_RUNNER_TRUSTED=true',
-                            'STRIDE_DB_HOST=aws-0-ap-southeast-1.pooler.supabase.com',
+                            'STRIDE_DB_HOST=aws-0-ap-northeast-1.pooler.supabase.com',
                             'STRIDE_ALLOW_TEST_WRITES=rollback-only',
                             'STRIDE_CA_FILE=security/certificates/prod-ca-2021.crt'
                         ]) {
@@ -167,7 +167,9 @@ node scripts/pr/check.mjs stride
                 }
 
                 stage('Simpan hasil PR') {
-                    bat 'node scripts/pr/check.mjs complete'
+                    withCredentials([string(credentialsId: 'github-pr-metadata', variable: 'PR_GITHUB_TOKEN')]) {
+                        bat 'node scripts/pr/check.mjs complete'
+                    }
                 }
             } finally {
                 if (selected && fileExists('reports/pr/summary.json')) {
