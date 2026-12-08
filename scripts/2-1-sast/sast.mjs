@@ -39,7 +39,7 @@ export async function runSast({ root = projectRoot, files = patterns, semgrep = 
   };
   save(); // Never leave an earlier success after a scanner/configuration error.
   try {
-    const scanner = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: securityConfig });
+    const scanner = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: securityConfig, errorOnUnmatchedPattern: false });
     const results = await scanner.lintFiles(files);
     if (results.length === 0) throw new Error('EMPTY_SCAN');
     report.scannedFiles = results.length;
