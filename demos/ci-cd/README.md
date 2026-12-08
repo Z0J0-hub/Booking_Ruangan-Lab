@@ -1,5 +1,9 @@
 # Demo CI/CD terpisah
 
+Skenario 3: read_only sengaja false pada Compose demo. Gate Infrastructure
+Configuration harus menolak rule READ_ONLY sebelum audit, SAST, build dan image scan.
+Jangan merge atau menjalankan Compose dari branch ini.
+
 Branch demo berasal dari ilyas dan PR menuju development. Main tidak diubah.
 Jenkinsfile.demo dipin ke commit terpercaya pada job terpisah, tanpa cron.
 Dashboard dan Jenkinsfile.dev yang ada tetap utuh.
