@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, copyFileSync, readFileSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, copyFileSync, readFileSync, writeFileSync, rmSync, realpathSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
@@ -68,6 +68,7 @@ export function runInfra(mode = 'config', { sourceRoot = root, imageArchive = pr
       const input = path.join(scratch, 'source');
       mkdirSync(input);
       copyFileSync(path.join(sourceRoot, 'frontend', 'Dockerfile'), path.join(input, 'Dockerfile'));
+      if (existsSync(path.join(sourceRoot, 'frontend', 'Dockerfile.runtime'))) copyFileSync(path.join(sourceRoot, 'frontend', 'Dockerfile.runtime'), path.join(input, 'Dockerfile.runtime'));
       args = ['config', '--skip-check-update', '--include-non-failures', '--misconfig-scanners', 'dockerfile', input];
       for (const name of ['docker-compose.yml', 'docker-compose.staging.yml', 'docker-compose.prod.yml']) {
         const policy = composeFindings(readFileSync(path.join(sourceRoot, name), 'utf8'), name);

@@ -120,7 +120,7 @@ export class P2PRoom {
     try {
       await this.pollOnce();
     } catch {
-      // First poll can fail transiently; the scheduled loop below retries.
+      console.warn("[p2p] Initial roster request failed; scheduled polling will retry.");
     }
     if (this.closed) return;
     this.schedulePoll(this.anyPairConnecting() ? FAST_POLL_MS : IDLE_POLL_MS);
@@ -215,7 +215,8 @@ export class P2PRoom {
     try {
       await this.pollOnce();
     } catch {
-      // Transient poll failures are expected (tab sleep, deploy roll); retry.
+      this.schedulePoll(this.anyPairConnecting() ? FAST_POLL_MS : IDLE_POLL_MS);
+      return;
     }
     this.schedulePoll(this.anyPairConnecting() ? FAST_POLL_MS : IDLE_POLL_MS);
   }
@@ -425,8 +426,7 @@ export class P2PRoom {
         }
       }
     } catch {
-      // Negotiation errors resolve on the next offer cycle; state is visible
-      // to the app via connectionState.
+      console.warn("[p2p] Negotiation failed; the next offer cycle will retry.");
     }
   }
 
@@ -552,7 +552,7 @@ export class P2PRoom {
         this.emitPeers();
       }
     } catch {
-      // getStats is best-effort diagnostics only.
+      slot.info.candidateType = null;
     }
   }
 

@@ -99,7 +99,8 @@ export function publicAppHost(hostHeader) {
     .split(":")[0]
     .toLowerCase();
   if (!host || !/^[a-z0-9.-]+$/.test(host) || !host.includes(".")) return "";
-  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return "";
+  const octets = host.split(".");
+  if (octets.length === 4 && octets.every(part => /^\d{1,3}$/.test(part))) return "";
   if (isVercelSystemHost(host)) return "";
   return host;
 }

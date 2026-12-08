@@ -3,9 +3,10 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync, symlinkS
 import path from 'node:path';
 import { projectRoot } from './plan.mjs';
 import { validateConfig } from '../supabase/check.mjs';
+import { readAppEnv } from '../with-app-env.mjs';
 
 export function isBuildInput(name) {
-  return name.startsWith('src/') || name.startsWith('public/') || (!name.includes('/') && (/\.(?:json|js|mjs|cjs|ts|html|css)$/.test(name) || name.startsWith('.env')));
+  return ['src/', 'public/', 'server/', 'scripts/', 'migrations/'].some(prefix => name.startsWith(prefix)) || name === '.grok/app-env.json' || (!name.includes('/') && (/\.(?:json|js|mjs|cjs|ts|html|css)$/.test(name) || name.startsWith('.env')));
 }
 export function validateReviewedBuild(source, files, trustedRoot = projectRoot) {
   const tracked = spawnSync('git', ['ls-files', '--stage', '-z'], { cwd: trustedRoot, encoding: 'utf8', windowsHide: true, timeout: 30_000 });
@@ -35,13 +36,20 @@ export function runPrBuild({ source, files, provenance }) {
     validateReviewedBuild(source, files);
     const config = validateConfig(process.env);
     symlinkSync(path.join(projectRoot, 'node_modules'), modules, 'junction');
-    const env = { SystemRoot: process.env.SystemRoot, WINDIR: process.env.WINDIR, PATH: process.env.PATH || process.env.Path,
+    const manifest = JSON.parse(readFileSync(path.join(source, 'package.json'), 'utf8'));
+    const ssr = Boolean(manifest.dependencies?.['@tanstack/react-start']);
+    const env = { ...readAppEnv(projectRoot), SystemRoot: process.env.SystemRoot, WINDIR: process.env.WINDIR, PATH: process.env.PATH || process.env.Path,
       TEMP: process.env.TEMP, TMP: process.env.TMP, CI: 'true', NO_COLOR: '1',
+      ...(ssr ? { CI_RUNTIME_PRESET: 'node-server' } : {}),
       VITE_SUPABASE_URL: config.url, VITE_SUPABASE_ANON_KEY: config.key };
     const execution = spawnSync(process.execPath, [path.join(projectRoot, 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--mode', 'development'], {
       cwd: source, env, windowsHide: true, encoding: 'utf8', timeout: 180_000, maxBuffer: 4 * 1024 * 1024,
     });
-    if (execution.status !== 0 || execution.error || execution.signal || !existsSync(path.join(source, 'dist', 'index.html'))) throw new Error('PR_BUILD_FAILED');
+    writeFileSync(path.join(directory, 'build.log'), (execution.stdout || '') + '\n' + (execution.stderr || ''));
+    report.outputKind = ssr ? 'node-server' : 'static';
+    report.outputDirectory = ssr ? '.output' : 'dist';
+    const entry = ssr ? path.join(source, '.output', 'server', 'index.mjs') : path.join(source, 'dist', 'index.html');
+    if (execution.status !== 0 || execution.error || execution.signal || !existsSync(entry)) throw new Error('PR_BUILD_FAILED');
     report.status = 'passed'; report.exitCode = 0;
   } catch (error) { report.code = /^[A-Z_]+$/.test(error.message) ? error.message : 'PR_BUILD_CONFIG_OR_TOOL_ERROR'; }
   finally {

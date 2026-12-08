@@ -8,7 +8,7 @@ import { runSemgrep, coverage } from './semgrep.mjs';
 const projectRoot = fileURLToPath(new URL('../..', import.meta.url));
 const escape = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const patterns = [
-  'src/**/*.{js,jsx,mjs,cjs,ts,tsx}', 'scripts/**/*.{js,jsx,mjs,cjs,ts,tsx}',
+  'src/**/*.{js,jsx,mjs,cjs,ts,tsx}', 'public/**/*.js', 'scripts/**/*.{js,jsx,mjs,cjs,ts,tsx}',
   'backend/**/*.{js,jsx,mjs,cjs,ts,tsx}', '*.config.{js,ts}',
 ];
 
@@ -44,7 +44,8 @@ export async function runSast({ root = projectRoot, files = patterns, semgrep = 
     if (results.length === 0) throw new Error('EMPTY_SCAN');
     report.scannedFiles = results.length;
     const parseError = results.some((result) => result.fatalErrorCount > 0);
-    report.findings = results.flatMap((result) => result.messages.map((finding) => ({
+    report.notices = results.reduce((count, result) => count + result.messages.filter(finding => !finding.ruleId && !finding.fatal && finding.severity === 1).length, 0);
+    report.findings = results.flatMap((result) => result.messages.filter(finding => finding.ruleId || finding.fatal || finding.severity === 2).map((finding) => ({
       engine: 'ESLint security',
       file: path.relative(root, result.filePath).replaceAll('\\', '/'),
       rule: finding.ruleId || 'parse-error', line: finding.line || 1,

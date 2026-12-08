@@ -22,7 +22,7 @@ export function validatePr(pr) {
 }
 export async function github(route, request = fetch) {
   const response = await request(`https://api.github.com/repos/${repository}${route}`, {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'reservasi-pr-sast' }, signal: AbortSignal.timeout(30_000),
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'reservasi-pr-sast', ...(process.env.PR_GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.PR_GITHUB_TOKEN}` } : {}) }, signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`GITHUB_HTTP_${response.status}`);
   return response.json();
