@@ -3,7 +3,8 @@ properties([
     buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '20')),
     parameters([
         string(name: 'NOMOR_PR', defaultValue: '', trim: true, description: 'Nomor PR demo/ci-* menuju development. Harus diisi.'),
-        string(name: 'DEMO_TOOLS_CACHE', defaultValue: params.DEMO_TOOLS_CACHE ?: '', trim: true, description: 'Opsional: cache alat lokal yang sudah diverifikasi. Kosong untuk instalasi terpisah.')
+        string(name: 'DEMO_TOOLS_CACHE', defaultValue: params.DEMO_TOOLS_CACHE ?: '', trim: true, description: 'Opsional: cache alat lokal yang sudah diverifikasi. Kosong untuk instalasi terpisah.'),
+        text(name: 'DEMO_PR_METADATA', defaultValue: '', description: 'Metadata publik PR dari pemicu terautentikasi. SHA diverifikasi ulang terhadap refs Git. Tidak berisi token.')
     ])
 ])
 node {
