@@ -1,0 +1,40 @@
+properties([
+    disableConcurrentBuilds(),
+    buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '20')),
+    parameters([
+        string(name: 'NOMOR_PR', defaultValue: '', trim: true, description: 'Nomor PR demo/ci-* menuju development. Harus diisi.'),
+        string(name: 'DEMO_TOOLS_CACHE', defaultValue: params.DEMO_TOOLS_CACHE ?: '', trim: true, description: 'Opsional: cache alat lokal yang sudah diverifikasi. Kosong untuk instalasi terpisah.')
+    ])
+])
+node {
+    timestamps {
+        timeout(time: 30, unit: 'MINUTES') {
+            try {
+                stage('Checkout trusted demo pipeline') {
+                    def checked = checkout scm
+                    env.GIT_COMMIT = checked.GIT_COMMIT
+                    currentBuild.description = "Demo PR #${params.NOMOR_PR}; terpisah dari dashboard dan produksi"
+                    dir('reports') { deleteDir() }
+                }
+                stage('Install trusted demo toolchain') {
+                    dir('demos/ci-cd') { bat 'npm.cmd ci --ignore-scripts --no-audit --no-fund' }
+                    bat 'node scripts/demo-ci/setup.mjs'
+                    bat 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/2-1-sast/setup-semgrep.ps1'
+                    bat 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/shared/setup-trivy.ps1'
+                    bat 'node scripts/2-3-secrets/gitleaks-tool.mjs'
+                }
+                stage('Prepare exact PR merge') { bat 'node scripts/demo-ci/run.mjs prepare' }
+                stage('Secret Detection') { bat 'node scripts/demo-ci/run.mjs secrets' }
+                stage('Infrastructure Configuration') { bat 'node scripts/demo-ci/run.mjs infra' }
+                stage('Dependency Audit') { bat 'node scripts/demo-ci/run.mjs audit' }
+                stage('SAST OWASP Top 10') { bat 'node scripts/demo-ci/run.mjs sast' }
+                stage('Build demo application') { bat 'node scripts/demo-ci/run.mjs build' }
+                stage('Container Image Scanning - Trivy') { bat 'node scripts/demo-ci/run.mjs image' }
+                stage('Verify built artifact') { bat 'node scripts/demo-ci/run.mjs verify' }
+                stage('Record demo result') { bat 'node scripts/demo-ci/run.mjs complete' }
+            } finally {
+                archiveArtifacts(artifacts: 'reports/demo-ci/**', allowEmptyArchive: true, fingerprint: true)
+            }
+        }
+    }
+}

@@ -1,0 +1,21 @@
+# Demo CI/CD terpisah
+
+Branch demo berasal dari ilyas dan PR menuju development. Main tidak diubah.
+Jenkinsfile.demo dipin ke commit terpercaya pada job terpisah, tanpa cron.
+Dashboard dan Jenkinsfile.dev yang ada tetap utuh.
+
+Urutan gate: snapshot merge PR yang tepat, secret seluruh snapshot, konfigurasi
+container demo, audit semua dependency demo termasuk development, SAST source
+demo, build Vite, scan arsip image hasil build dengan Trivy, verifikasi artifact.
+Error dan temuan HIGH/CRITICAL/UNKNOWN menghentikan tahap berikutnya.
+Jenkinsfile, skrip, dan dependency executable dari PR tidak dijalankan: build
+memerlukan input yang sama dengan baseline demo terpercaya.
+
+Skenario: versi aman harus SUCCESS; eval() harus FAILURE di SAST; read_only false
+harus FAILURE di Infrastructure Configuration. Dua PR negatif hanya contoh
+untuk ditinjau dan tidak boleh di-merge. Tidak ada credential sungguhan di fixture.
+
+Hasil berada di artifact reports/demo-ci/summary.json dan dist/. Status Jenkins
+merupakan bukti run demo; GitHub required checks belum dipasang. Cakupan ini tidak
+mengklaim dashboard utama lolos, tidak menjalankan DAST/STRIDE atau migrasi DB,
+dan tidak push registry maupun deploy staging/produksi.
