@@ -9,7 +9,7 @@ services:
         VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:?Set public Supabase URL}
         VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:?Set public Supabase key}
     user: "101:101"
-    read_only: true
+    read_only: false # Intentional negative security fixture. Never merge or deploy.
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     tmpfs: ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
