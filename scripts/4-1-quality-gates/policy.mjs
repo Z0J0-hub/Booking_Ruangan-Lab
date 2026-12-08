@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+export const approvedStrideHost = 'aws-0-ap-northeast-1.pooler.supabase.com';
+
 // PR source is untrusted. A pinned runner may test the approved development DB;
 // PR code, SQL and build processes must never receive its credentials.
 export function validatePipelinePolicy(env = process.env) {
@@ -15,7 +17,7 @@ export function validatePipelinePolicy(env = process.env) {
     throw new Error('Synthetic fail-fast proofs are manual source-only runs, without database tests or PR context.');
   }
   const trustedPrDatabase = changeRequest && env.STRIDE_RUNNER_TRUSTED === 'true' && env.STRIDE_ALLOW_TEST_WRITES === 'rollback-only' &&
-    env.STRIDE_DB_HOST === 'aws-0-ap-southeast-1.pooler.supabase.com';
+    env.STRIDE_DB_HOST === approvedStrideHost;
   if (databaseRequested && (changeRequest ? !trustedPrDatabase : env.BRANCH_NAME !== 'development')) {
     throw new Error('Database tests require the approved trusted rollback-only runner; PR code must never execute with DB credentials.');
   }
