@@ -1,6 +1,9 @@
 # Pemeriksaan PR sebelum merge
 
-Build with Parameters: isi NOMOR_PR dan aktifkan PERIKSA_ULANG_PR.
+Build with Parameters: isi NOMOR_PR. Setiap build manual selalu memindai ulang
+dari awal meskipun hasil sebelumnya sudah passed/blocked. Tidak perlu checkbox
+periksa ulang. Jadwal otomatis tetap melewati versi yang sudah diperiksa.
+Fail-fast tetap aktif: temuan yang memblokir menghentikan tahap berikutnya.
 
 Pipeline menghitung kemungkinan penggabungan head PR dengan SHA branch tujuan
 di repository Git terpisah, tanpa mengeksekusi kode PR atau mengubah branch tujuan.

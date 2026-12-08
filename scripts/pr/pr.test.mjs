@@ -2,9 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { eligible, validatePr, scanKey, makePlan, repository } from './plan.mjs';
 import { validateSourcePath, verifyMerge } from './scan.mjs';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const sample = (source = 'ilyas') => ({ number: 9001, state: 'open', base: { ref: 'development', sha: 'a'.repeat(40), repo: { full_name: repository } },
   head: { ref: source, sha: 'b'.repeat(40), repo: { full_name: repository } } });
+
+test('manual rescans repeatedly select unchanged PRs previously passed or blocked; scheduled checks skip them', async t => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'pr-rescan-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const completedFile = path.join(directory, 'completed.json');
+  const pr = sample(); const revision = 'c'.repeat(40);
+  const key = scanKey(validatePr(pr), revision);
+  const request = async () => ({ ok: true, json: async () => [pr] });
+  for (const status of ['passed', 'blocked']) {
+    writeFileSync(completedFile, JSON.stringify({ [key]: { status } }));
+    const options = { request, revision, completedFile };
+    assert.equal((await makePlan(options)).status, 'unchanged');
+    for (let run = 0; run < 2; run++) {
+      const result = await makePlan({ ...options, force: true });
+      assert.equal(result.status, 'ready'); assert.equal(result.number, pr.number); assert.equal(result.key, key);
+    }
+  }
+});
 test('all same-repository source branches may target development; main is accepted and forks are rejected', async () => {
   const pr = sample(); assert.ok(eligible(pr)); assert.equal(validatePr(pr).target, 'development');
   for (const source of ['fitur/login', 'anggota-kelompok', 'perbaikan-booking']) {

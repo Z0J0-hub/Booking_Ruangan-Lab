@@ -12,11 +12,6 @@ properties([
             trim: true,
             description: 'PR terbuka menuju development atau main dari repo tim. Kosong = cari otomatis. Kode yang diperiksa adalah gabungan PR dan branch tujuan.'
         ),
-        booleanParam(
-            name: 'PERIKSA_ULANG_PR',
-            defaultValue: true,
-            description: 'Periksa lagi PR saat build manual, meskipun kodenya belum berubah. Jadwal otomatis hanya memeriksa perubahan baru.'
-        ),
         string(
             name: 'SUPABASE_URL',
             defaultValue: params.SUPABASE_URL ?: env.CI_SUPABASE_URL ?: '',
@@ -56,7 +51,8 @@ node {
 
                     def timer = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
                     env.PR_NUMBER = timer ? '' : (params.NOMOR_PR ?: '')
-                    env.PR_FORCE_RESCAN = !timer && params.PERIKSA_ULANG_PR ? 'true' : 'false'
+                    env.PR_FORCE_RESCAN = timer ? 'false' : 'true'
+                    echo timer ? 'Pemeriksaan terjadwal: hanya kode PR yang berubah.' : 'Pemeriksaan manual: selalu scan ulang PR dari awal, meskipun kode belum berubah.'
                     env.CI_RUN_MODE = 'pr'
                     env.VITE_SUPABASE_URL = params.SUPABASE_URL ?: env.CI_SUPABASE_URL ?: ''
                     env.VITE_SUPABASE_ANON_KEY = params.SUPABASE_PUBLIC_KEY ?: env.CI_SUPABASE_PUBLIC_KEY ?: ''

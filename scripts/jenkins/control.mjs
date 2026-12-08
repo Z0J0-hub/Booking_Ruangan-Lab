@@ -159,7 +159,7 @@ try {
     const number = process.argv[4] || '';
     if (number && !/^[1-9][0-9]*$/.test(number)) throw new Error('Invalid PR number.');
     const values = await publicConfiguration();
-    const body = new URLSearchParams({ ...values, NOMOR_PR: number, PERIKSA_ULANG_PR: 'true' });
+    const body = new URLSearchParams({ ...values, NOMOR_PR: number });
     const response = await request(`${jobPath}/buildWithParameters`, { method: 'POST', body });
     console.log(`PR check queued: ${response.headers.get('location') || 'check queue'}`);
   } else if (command === 'update-build-form') {
@@ -171,7 +171,6 @@ try {
     const stringParameter = (name, value, description) => `<hudson.model.StringParameterDefinition><name>${name}</name><description>${xmlEscape(description)}</description><defaultValue>${xmlEscape(value)}</defaultValue><trim>true</trim></hudson.model.StringParameterDefinition>`;
     const property = `<hudson.model.ParametersDefinitionProperty><parameterDefinitions>
 ${stringParameter('NOMOR_PR', '', 'Hanya untuk Periksa PR. Isi nomor PR terbuka yang tujuannya development, dari branch mana pun dalam repo yang sama; kosong = cari otomatis. PR ke main belum didukung.')}
-<hudson.model.BooleanParameterDefinition><name>PERIKSA_ULANG_PR</name><description>Hanya untuk Periksa PR manual: periksa lagi meskipun kodenya belum berubah. Jadwal otomatis hanya memeriksa perubahan baru.</description><defaultValue>true</defaultValue></hudson.model.BooleanParameterDefinition>
 ${stringParameter('SUPABASE_URL', values.SUPABASE_URL, 'Pengaturan publik untuk build kode PR. Biarkan nilai yang sudah tersimpan.')}
 ${stringParameter('SUPABASE_PUBLIC_KEY', values.SUPABASE_PUBLIC_KEY, 'Kunci publik aplikasi tersimpan. Biarkan nilainya; jangan isi password atau kunci rahasia.')}
 </parameterDefinitions></hudson.model.ParametersDefinitionProperty>`;

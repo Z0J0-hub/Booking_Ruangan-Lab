@@ -7,7 +7,7 @@ Panduan ini menggantikan dokumen CI/PR/OWASP dan penjelasan log yang terpisah. A
 Job yang didokumentasikan: reservasi-pipeline pada Jenkins lokal, menggunakan pipeline terpercaya yang dipin ke commit hasil review. Agent Windows memerlukan Node.js 24, npm, Git, Docker Desktop Linux Engine, dan Trivy.
 
 - NOMOR_PR: nomor PR terbuka; kosong berarti mencari otomatis.
-- PERIKSA_ULANG_PR: memaksa pemeriksaan manual ulang.
+- Build manual selalu memindai ulang PR dari awal, meskipun kodenya belum berubah; tidak memerlukan checkbox periksa ulang. Jadwal otomatis hanya memeriksa versi baru.
 - SUPABASE_URL dan SUPABASE_PUBLIC_KEY: konfigurasi publik frontend.
 - Pipeline menerima target development atau main dari repository tim.
 - Polling sekitar lima menit; tidak ada PR baru menghasilkan NOT_BUILT.
