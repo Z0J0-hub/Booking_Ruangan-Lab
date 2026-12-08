@@ -6,6 +6,14 @@ import { projectRoot } from '../pr/plan.mjs';
 import { runInfra } from '../shared/trivy.mjs';
 
 export function stageImageContext(source, destination, trustedRoot = projectRoot) {
+  if (existsSync(path.join(source, '.output', 'server', 'index.mjs'))) {
+    const runtime = readFileSync(path.join(trustedRoot, 'frontend', 'Dockerfile.runtime'), 'utf8');
+    const removeBuildTools = 'RUN rm -rf /usr/local/lib/node_modules /opt/yarn* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg';
+    if (!/^FROM node:24-alpine@sha256:[a-f0-9]{64}\r?\n/.test(runtime) || /^\s*(ADD|ONBUILD|ARG)\s/im.test(runtime) || runtime.split(/\r?\n/).some(line => /^\s*RUN\s/.test(line) && line !== removeBuildTools) || !runtime.includes('USER 101:101') || !runtime.includes('CMD ["node", ".output/server/index.mjs"]')) throw new Error('INVALID_TRUSTED_RUNTIME_DOCKERFILE');
+    writeFileSync(path.join(destination, 'Dockerfile'), runtime);
+    copyTree(path.join(source, '.output'), path.join(destination, '.output'));
+    return;
+  }
   const template = readFileSync(path.join(trustedRoot, 'frontend', 'Dockerfile'), 'utf8');
   const production = template.slice(template.indexOf('FROM ghcr.io/nginx/nginx-unprivileged:'));
   const pinnedSlimRuntime = /^FROM ghcr\.io\/nginx\/nginx-unprivileged:[\w.-]+-alpine-slim@sha256:[a-f0-9]{64} AS production\r?\n/;
@@ -48,7 +56,7 @@ export function runPrImage({ source, provenance, trustedRoot = projectRoot, exec
     checks: 0,
     findings: [],
     deployment: false,
-    scope: 'PR development build dist packaged with pinned trusted Nginx runtime; exact image archive vulnerability scan. No PR Dockerfile execution, container start or deployment.',
+    scope: 'Actual reviewed PR build packaged with a pinned trusted Node SSR or legacy static runtime; exact image archive vulnerability scan. No PR Dockerfile execution, container start or deployment.',
   };
   let scratch, image, env, docker;
 

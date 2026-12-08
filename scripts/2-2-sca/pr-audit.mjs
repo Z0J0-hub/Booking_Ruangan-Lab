@@ -46,7 +46,15 @@ function validPackageName(name) {
   return parts.length === 1 ? validPart(name) : parts.length === 2 && parts[0].startsWith('@') && validPart(parts[0].slice(1)) && validPart(parts[1]);
 }
 export function validateAuditInput(manifest, lock) {
-  if (!manifest || !lock || ![2, 3].includes(lock.lockfileVersion) || !lock.packages || !lock.packages[''] || manifest.workspaces || manifest.overrides) throw new Error('UNSUPPORTED_PR_LOCKFILE');
+  if (!manifest || !lock || ![2, 3].includes(lock.lockfileVersion) || !lock.packages || !lock.packages[''] || manifest.workspaces) throw new Error('UNSUPPORTED_PR_LOCKFILE');
+  if (manifest.overrides !== undefined) {
+    if (!manifest.overrides || typeof manifest.overrides !== 'object' || Array.isArray(manifest.overrides)) throw new Error('UNSUPPORTED_PR_OVERRIDES');
+    for (const [name, version] of Object.entries(manifest.overrides)) {
+      if (!validPackageName(name) || typeof version !== 'string' || !/^\d{1,10}\.\d{1,10}\.\d{1,10}$/.test(version)) throw new Error('UNSUPPORTED_PR_OVERRIDES');
+      const entries = Object.entries(lock.packages).filter(([key]) => key === 'node_modules/' + name || key.endsWith('/node_modules/' + name));
+      if (!entries.length || entries.some(([, pkg]) => pkg.version !== version)) throw new Error('PR_OVERRIDE_LOCK_MISMATCH');
+    }
+  }
   const normalized = value => JSON.stringify(Object.entries(value || {}).sort(([a], [b]) => a.localeCompare(b)));
   for (const field of dependencyFields) {
     if (normalized(manifest[field]) !== normalized(lock.packages[''][field])) throw new Error('PR_MANIFEST_LOCK_MISMATCH');
@@ -123,6 +131,7 @@ export function runPrAudit({ source, provenance = {}, runner = spawnSync,
     result.cache.hasPreviousData = existsSync(path.join(cacheDirectory, '_cacache'));
     const safeManifest = { name: 'reservasi-pr-dependency-audit', version: '1.0.0', private: true };
     for (const field of dependencyFields) if (manifest[field]) safeManifest[field] = manifest[field];
+    if (manifest.overrides) safeManifest.overrides = manifest.overrides;
     writeFileSync(path.join(scratch, 'package.json'), JSON.stringify(safeManifest));
     writeFileSync(path.join(scratch, 'package-lock.json'), lockText);
     const userConfig = path.join(scratch, 'user.npmrc'); const globalConfig = path.join(scratch, 'global.npmrc');

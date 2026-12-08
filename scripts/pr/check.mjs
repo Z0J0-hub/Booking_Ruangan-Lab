@@ -31,7 +31,7 @@ function publish(state, category) {
   const source = path.join(state.source, 'reports', category);
   const destination = path.join(projectRoot, 'reports', category); mkdirSync(destination, { recursive: true });
   const allowed = { secrets: ['summary.json', 'summary.txt', 'findings.json'], infra: ['summary.json'], audit: ['summary.json', 'summary.txt', 'summary.html', 'frontend.txt', 'ringkasan.txt'],
-    sast: ['summary.json', 'summary.txt', 'summary.html', 'findings.json', 'coverage.json', 'semgrep.json', 'ringkasan.txt'], build: ['summary.json', 'summary.txt'], image: ['summary.json', 'summary.txt'], stride: ['summary.json', 'summary.txt', 'junit.xml'] };
+    sast: ['summary.json', 'summary.txt', 'summary.html', 'findings.json', 'coverage.json', 'semgrep.json', 'ringkasan.txt'], build: ['summary.json', 'summary.txt', 'build.log'], image: ['summary.json', 'summary.txt'], stride: ['summary.json', 'summary.txt', 'junit.xml'] };
   for (const name of allowed[category]) {
     const file = path.join(source, name);
     if (existsSync(file) && lstatSync(file).isFile() && !lstatSync(file).isSymbolicLink()) cpSync(file, path.join(destination, name));
@@ -106,7 +106,7 @@ export async function executeCheck(command) {
   console.log(`PR ${command}: ${result.status}; exit=${result.exitCode}; merge=${state.merge.slice(0, 8)}`);
   if (result.exitCode === 0 && command === 'build') {
     const destination = path.join(projectRoot, 'reports', 'build', 'dist');
-    cpSync(path.join(state.source, 'dist'), destination, { recursive: true, dereference: false });
+    if (result.outputKind === 'static') cpSync(path.join(state.source, 'dist'), destination, { recursive: true, dereference: false });
   }
   return result.exitCode;
 }

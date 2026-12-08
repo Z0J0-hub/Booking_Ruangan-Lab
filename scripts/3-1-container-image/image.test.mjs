@@ -35,6 +35,21 @@ test('image context includes PR dist and trusted runtime only; never executes PR
   assert.throws(() => stageImageContext(f.source, rejected, f.trustedRoot), /UNSAFE_IMAGE_BUILD_OUTPUT/);
 });
 
+test('SSR context contains the complete Node server output and a trusted runtime; symlinks are rejected', t => {
+  const f = fixture(t);
+  mkdirSync(path.join(f.source, '.output', 'server'), { recursive: true });
+  writeFileSync(path.join(f.source, '.output', 'server', 'index.mjs'), 'export const built = true;');
+  copyFileSync(new URL('../../frontend/Dockerfile.runtime', import.meta.url), path.join(f.trustedRoot, 'frontend', 'Dockerfile.runtime'));
+  const context = path.join(f.trustedRoot, 'ssr-context'); mkdirSync(context);
+  stageImageContext(f.source, context, f.trustedRoot);
+  assert.ok(readFileSync(path.join(context, 'Dockerfile'), 'utf8').startsWith('FROM node:24-alpine@sha256:'));
+  assert.ok(readFileSync(path.join(context, '.output', 'server', 'index.mjs'), 'utf8').includes('built'));
+  assert.equal(readdirSync(context).includes('dist'), false);
+  symlinkSync(path.join(f.source, 'dist'), path.join(f.source, '.output', 'escape'), 'junction');
+  const rejected = path.join(f.trustedRoot, 'ssr-rejected'); mkdirSync(rejected);
+  assert.throws(() => stageImageContext(f.source, rejected, f.trustedRoot), /UNSAFE_IMAGE_BUILD_OUTPUT/);
+});
+
 test('exact exported image is scanned, blocking/error decisions preserved, and temporary image/context cleaned', t => {
   const f = fixture(t); const calls = [];
   const execute = (binary, args, options) => {

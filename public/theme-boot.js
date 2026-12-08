@@ -1,0 +1,1 @@
+(function(){try{var t=localStorage.getItem('monitoring-theme');var d=t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');}catch(e){console.warn('[theme] Stored preference unavailable; using the default theme.');}})();
