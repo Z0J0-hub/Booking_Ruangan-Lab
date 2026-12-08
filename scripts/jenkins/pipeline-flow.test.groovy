@@ -48,7 +48,7 @@ for (boolean timer : [false, true]) {
     assert stopped.commands.count { it == 'node scripts/pr/cleanup.mjs' } == 2
     assert !stopped.commands.any { it.contains('check.mjs') || it.contains('npm.cmd ci') || it.contains('finalize.mjs') }
     assert stopped.archives == 1
-    assert stopped.credentials == 0
+    assert stopped.credentials == 1
     assert stopped.env.PR_FORCE_RESCAN == (timer ? 'false' : 'true')
 }
 println 'PASS: unchanged/no eligible PR exits before tools, source, or credentials; cleanup and archive still run'
@@ -58,7 +58,7 @@ assert ready.failure == null
 assert ready.stages.containsAll(['Ambil kode PR', 'Build development', 'STRIDE Database', 'Simpan hasil PR'])
 assert ready.commands.any { it.contains('check.mjs stride') }
 assert ready.commands.any { it.contains('finalize.mjs') }
-assert ready.credentials == 1
+assert ready.credentials == 3
 assert ready.archives == 1
 println 'PASS: a ready PR still executes all mandatory checks'
 
@@ -66,13 +66,13 @@ def invalid = runPipeline(2, false, false)
 assert invalid.failure != null
 assert invalid.stages == ['Siapkan pipeline', 'Cari PR menuju development atau main']
 assert invalid.archives == 1
-assert invalid.credentials == 0
+assert invalid.credentials == 1
 println 'PASS: discovery errors stop checks and still archive reports'
 
 def preparationError = runPipeline(0, false, true)
 assert preparationError.failure?.message == 'prepare failed'
 assert !preparationError.stages.contains('Infrastructure Configuration')
-assert preparationError.credentials == 0
+assert preparationError.credentials == 1
 assert preparationError.archives == 1
 assert preparationError.commands.last() == 'node scripts/pr/cleanup.mjs'
 println 'PASS: source errors remain fatal and cleanup still runs'

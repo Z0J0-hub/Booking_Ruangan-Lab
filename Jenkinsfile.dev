@@ -59,10 +59,10 @@ node {
                 }
 
                 stage('Cari PR menuju development atau main') {
-                    def code = bat(
-                        returnStatus: true,
-                        script: '@echo off\nnode scripts/pr/plan.mjs'
-                    )
+                    def code
+                    withCredentials([string(credentialsId: 'github-pr-metadata', variable: 'PR_GITHUB_TOKEN')]) {
+                        code = bat(returnStatus: true, script: '@echo off\nnode scripts/pr/plan.mjs')
+                    }
                     currentBuild.description = bat(
                         returnStdout: true,
                         script: '@echo off\nnode scripts/pr/plan.mjs --describe'
@@ -167,7 +167,9 @@ node scripts/pr/check.mjs stride
                 }
 
                 stage('Simpan hasil PR') {
-                    bat 'node scripts/pr/check.mjs complete'
+                    withCredentials([string(credentialsId: 'github-pr-metadata', variable: 'PR_GITHUB_TOKEN')]) {
+                        bat 'node scripts/pr/check.mjs complete'
+                    }
                 }
             } finally {
                 if (selected && fileExists('reports/pr/summary.json')) {
