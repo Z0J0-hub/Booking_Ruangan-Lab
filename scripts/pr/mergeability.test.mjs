@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { checkMergeability } from './mergeability.mjs';
+import { createCandidateMerge } from './source.mjs';
 
 test('real divergent Git histories distinguish conflict and clean merge without changing branches', t => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'pr-conflict-'));
@@ -27,6 +28,10 @@ test('real divergent Git histories distinguish conflict and clean merge without 
   assert.equal(git(['rev-parse', 'HEAD']), head);
   const passed = checkMergeability({ ...plan, base: initial }, { root, execute });
   assert.equal(passed.exitCode, 0); assert.equal(passed.merged, false);
+  const candidate = createCandidateMerge(git, { ...plan, base: initial });
+  assert.equal(git(['show', '-s', '--format=%P', candidate]), `${initial} ${head}`);
+  assert.equal(git(['rev-parse', `${candidate}^{tree}`]), git(['rev-parse', `${head}^{tree}`]));
+  assert.equal(git(['rev-parse', 'HEAD']), head);
   const error = checkMergeability(plan, { root, execute: () => ({ status: 128, stdout: '' }) });
   assert.equal(error.status, 'error'); assert.equal(error.exitCode, 2); assert.notEqual(error.code, 'PR_MERGE_CONFLICT');
   assert.equal(JSON.parse(readFileSync(path.join(root, 'reports/pr/mergeability.json'))).status, 'error');

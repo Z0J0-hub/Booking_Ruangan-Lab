@@ -13,27 +13,37 @@ export function verifyMerge(parents, plan) {
   const actual = parents.trim().split(/\s+/);
   if (actual.length !== 2 || actual[0] !== plan.base || actual[1] !== plan.head) throw new Error('STALE_OR_INVALID_PR_MERGE');
 }
+export function createCandidateMerge(git, plan) {
+  const tree = git(['merge-tree', '--write-tree', plan.base, plan.head]).trim();
+  if (!/^[a-f0-9]{40}$/.test(tree)) throw new Error('INVALID_MERGE_TREE');
+  const merge = git(['commit-tree', tree, '-p', plan.base, '-p', plan.head, '-m', 'Local pre-merge PR candidate; no remote merge']).trim();
+  if (!/^[a-f0-9]{40}$/.test(merge)) throw new Error('INVALID_MERGE_SHA');
+  verifyMerge(git(['show', '-s', '--format=%P', merge]), plan);
+  return merge;
+}
 export function preparePrSource(plan, parent) {
-  const store = path.join(projectRoot, '.runtime', 'pr', 'source.git'); mkdirSync(store, { recursive: true });
+  const store = path.join(projectRoot, '.runtime', 'pr', 'candidate.git'); mkdirSync(store, { recursive: true });
   const noHooks = path.join(projectRoot, '.runtime', 'pr', 'no-hooks'); mkdirSync(noHooks, { recursive: true });
   const env = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
   for (const key of Object.keys(env)) if (/TOKEN|PASSWORD|SECRET|STRIDE_DATABASE_URL|JENKINS_AUTH/i.test(key)) delete env[key];
+  Object.assign(env, { GIT_AUTHOR_NAME: 'PR scanner', GIT_COMMITTER_NAME: 'PR scanner',
+    GIT_AUTHOR_EMAIL: 'scanner@example.invalid', GIT_COMMITTER_EMAIL: 'scanner@example.invalid',
+    GIT_AUTHOR_DATE: '2000-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2000-01-01T00:00:00Z' });
   const git = (args, binary = false) => {
     const execution = spawnSync('git', ['-c', 'credential.helper=', '-c', `core.hooksPath=${noHooks}`, ...args], {
       cwd: store, env, encoding: binary ? undefined : 'utf8', windowsHide: true, timeout: 120_000, maxBuffer: 64 * 1024 * 1024,
     });
-    if (execution.status !== 0 || execution.error || execution.signal) throw new Error('PR_GIT_ERROR');
+    if (execution.status !== 0 || execution.error || execution.signal) throw new Error(args[0] === 'merge-tree' && execution.status === 1 ? 'PR_MERGE_CONFLICT' : 'PR_GIT_ERROR');
     return execution.stdout;
   };
   git(['init', '--bare', '--quiet', '.']);
-  const ref = `refs/scan/pr-${plan.number}`;
-  git(['fetch', '--no-tags', '--depth=2', `https://github.com/${repository}.git`, `+refs/pull/${plan.number}/merge:${ref}`]);
-  const merge = git(['rev-parse', ref]).trim();
-  if (!/^[a-f0-9]{40}$/.test(merge)) throw new Error('INVALID_MERGE_SHA');
-  verifyMerge(git(['show', '-s', '--format=%P', ref]), plan);
+  git(['fetch', '--no-tags', `https://github.com/${repository}.git`, plan.base, plan.head]);
+  // GitHub's refs/pull/N/merge can be absent or stale. Build a deterministic
+  // candidate from the exact reviewed SHAs; neither remote branch is updated.
+  const merge = createCandidateMerge(git, plan);
   const source = mkdtempSync(path.join(parent, 'private-source-'));
   const files = []; const seen = new Set(); let bytes = 0;
-  for (const entry of git(['ls-tree', '-rlz', '--full-tree', ref]).split('\0').filter(Boolean)) {
+  for (const entry of git(['ls-tree', '-rlz', '--full-tree', merge]).split('\0').filter(Boolean)) {
     const match = /^(\d+) (\w+) ([a-f0-9]{40})\s+(-|\d+)\t(.+)$/.exec(entry);
     if (!match) throw new Error('INVALID_GIT_TREE');
     const [, mode, type, sha, size, name] = match;

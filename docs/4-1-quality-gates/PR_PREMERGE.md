@@ -8,8 +8,10 @@ Jika konflik, build FAILURE menampilkan PR_MERGE_CONFLICT dan daftar file ada di
 reports/pr/mergeability.json. Scanner belum dijalankan. Error jaringan/Git berbeda
 dari konflik dan tidak boleh dianggap lolos.
 
-Jika tidak konflik, pipeline mengambil calon commit gabungan GitHub dan
-memverifikasi kedua parent-nya sebelum pemeriksaan keamanan. Hasil scan adalah
+Jika tidak konflik, pipeline membuat calon commit gabungan lokal dari SHA head
+dan base yang tepat serta memverifikasi kedua parent-nya. Kandidat tersebut tidak
+di-push dan tidak bergantung pada referensi merge GitHub yang bisa kedaluwarsa.
+Hasil scan adalah
 hasil sebelum merge; pipeline tidak melakukan merge otomatis. Perubahan head atau
 base setelah pemeriksaan memerlukan pemeriksaan ulang.
 
