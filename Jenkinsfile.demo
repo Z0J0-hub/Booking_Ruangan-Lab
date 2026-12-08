@@ -19,9 +19,14 @@ node {
                 stage('Install trusted demo toolchain') {
                     dir('demos/ci-cd') { bat 'npm.cmd ci --ignore-scripts --no-audit --no-fund' }
                     bat 'node scripts/demo-ci/setup.mjs'
-                    bat 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/2-1-sast/setup-semgrep.ps1'
-                    bat 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/shared/setup-trivy.ps1'
+                    if (!fileExists('.tools/semgrep/venv/Scripts/semgrep.exe')) {
+                        bat 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/2-1-sast/setup-semgrep.ps1'
+                    }
+                    if (!fileExists('.tools/trivy/0.76.2/trivy.exe')) {
+                        bat 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/shared/setup-trivy.ps1'
+                    }
                     bat 'node scripts/2-3-secrets/gitleaks-tool.mjs'
+                    bat 'node scripts/demo-ci/setup.mjs verify'
                 }
                 stage('Prepare exact PR merge') { bat 'node scripts/demo-ci/run.mjs prepare' }
                 stage('Secret Detection') { bat 'node scripts/demo-ci/run.mjs secrets' }
