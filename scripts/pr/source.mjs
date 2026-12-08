@@ -4,7 +4,7 @@ import path from 'node:path';
 import { projectRoot, repository } from './plan.mjs';
 
 export function validateSnapshotPath(name) {
-  if (typeof name !== 'string' || name.length > 220 || !/^[A-Za-z0-9_. /-]+$/.test(name) || name.split('/').some(part =>
+  if (typeof name !== 'string' || name.length > 220 || !/^[A-Za-z0-9_. /@+\[\]-]+$/.test(name) || name.split('/').some(part =>
     !part || ['.', '..', '.git'].includes(part.toLowerCase()) || /[. ]$/.test(part) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part))) throw new Error('UNSAFE_PR_SOURCE_PATH');
   if (['node_modules', '.tools', '.runtime', 'reports', 'dist'].includes(name.split('/')[0].toLowerCase())) throw new Error('GENERATED_PR_SOURCE_PATH');
   return name;

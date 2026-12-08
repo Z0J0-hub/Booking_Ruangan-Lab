@@ -56,5 +56,6 @@ test('head/base/scanner updates change the scan identity and merge parents must 
 });
 test('PR snapshots reject traversal, NTFS aliases, hidden git folders, and reserved Windows files', () => {
   assert.equal(validateSourcePath('src/features/auth/page.tsx'), 'src/features/auth/page.tsx');
+  assert.equal(validateSourcePath('.vercel/output/functions/__server.func/_libs/@tanstack/router-core+[...].mjs'), '.vercel/output/functions/__server.func/_libs/@tanstack/router-core+[...].mjs');
   for (const value of ['../secret.js', 'src/../../x.ts', 'src/.git/x.js', 'src/CON.js', 'src/file .js/../x.js', 'C:/x.js', 'src/x:stream.js']) assert.throws(() => validateSourcePath(value));
 });
