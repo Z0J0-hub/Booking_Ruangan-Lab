@@ -9,7 +9,7 @@ import { runSecretScan } from '../2-3-secrets/secrets.mjs';
 import { runPrAudit } from '../2-2-sca/pr-audit.mjs';
 import { runSast } from '../2-1-sast/sast.mjs';
 import { runInfra } from '../shared/trivy.mjs';
-import { runPrImage } from '../3-1-container-image/image.mjs';
+import { runDemoImage as runPrImage } from './image.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const prefix = 'demos/ci-cd/';
