@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ensureGitleaks, GITLEAKS_VERSION } from './gitleaks-tool.mjs';
 import { sensitiveFile } from './secret-policy.mjs';
+import { secretConsole } from './console.mjs';
 
 const projectRoot = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -86,7 +87,7 @@ export async function runSecretScan({ root = projectRoot, tool = ensureGitleaks,
     writeFileSync(path.join(reportDir, 'summary.txt'),
       `Secret scan: ${result.status}; findings=${result.findings.length}; files=${result.scannedFiles}; exit=${result.exitCode}\n` +
       (result.message ? `${result.message}\n` : '') +
-      `Gitleaks ${GITLEAKS_VERSION}. Reports: reports/secrets/\n`);
+      `Gitleaks ${GITLEAKS_VERSION}. Reports: reports/secrets/\n` + secretConsole(result) + '\n');
   };
   save();
   let scratch;
@@ -162,7 +163,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   }
   const result = await runSecretScan({ mode, commitRefs });
   console.log(`Secret scan: ${result.status}; findings=${result.findings.length}; files=${result.scannedFiles}.`);
-  if (result.message) console.error(result.message);
+  console.log(secretConsole(result));
   console.log(`Reports: reports/${mode === 'working-tree' ? 'secrets' : `secrets-${mode}`}/ (values and matched source lines are not published).`);
   process.exitCode = result.exitCode;
 }

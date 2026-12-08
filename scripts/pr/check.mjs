@@ -9,6 +9,7 @@ import { runInfra } from '../shared/trivy.mjs';
 import { runPrBuild } from './build.mjs';
 import { runPrImage } from '../3-1-container-image/image.mjs';
 import { runSecretScan } from '../2-3-secrets/secrets.mjs';
+import { secretConsole } from '../2-3-secrets/console.mjs';
 import { runStride } from '../1-2-threat-modeling/run.mjs';
 import { cleanupPr } from './cleanup.mjs';
 import { auditConsole, sastConsole } from './console.mjs';
@@ -94,6 +95,7 @@ export async function executeCheck(command) {
     writeFileSync(path.join(state.source, 'reports', command, 'ringkasan.txt'), summary + '\n');
   }
   publish(state, command);
+  if (command === 'secrets') console.log(secretConsole(result));
   report.checks[command] = { status: result.status, exitCode: result.exitCode, code: result.code || null,
     ...(command === 'audit' ? { vulnerabilities: result.vulnerabilities } : {}), ...(command === 'sast' ? { findings: result.findings.length } : {}) };
   if (result.exitCode !== 0) {

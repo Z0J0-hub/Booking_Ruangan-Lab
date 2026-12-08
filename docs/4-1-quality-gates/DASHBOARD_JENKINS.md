@@ -29,10 +29,19 @@ credential Jenkins yang ditambahkan ke repository atau bundle browser.
 
 ## Status validasi dan batas integrasi
 
-Pipeline dan dashboard tersedia bersama, tetapi pemeriksaan keamanan belum hijau.
-Pengujian sebelumnya pada kode yang sama berhenti di secrets gate untuk
-src/lib/auth/preview.ts:20. SAST lokal juga melaporkan temuan. Ini perlu ditinjau,
-bukan diabaikan agar demo lolos.
+Pipeline dan dashboard tersedia bersama, tetapi seluruh pemeriksaan keamanan
+belum hijau. Secret preview yang sebelumnya ditemukan sudah dihapus dari source.
+Preview OAuth sekarang memerlukan GROK_PREVIEW_CLIENT_SECRET pada environment
+server; produksi tetap memakai GROK_AUTH_CLIENT_SECRET. Tidak ada fallback secret
+di kode. Tanpa konfigurasi tersebut, federasi OAuth tidak dikonfigurasi; flag auth
+aplikasi tidak diubah. SAST lokal masih melaporkan temuan terpisah.
+
+Pemilik OAuth client harus mencabut/merotasi nilai lama di broker karena masih
+ada dalam riwayat Git. Tidak ada rotasi remote atau penulisan ulang history pada
+PR ini. Jangan mengisi environment dengan nilai lama yang sudah terekspos.
+
+Console Secret Detection sekarang menampilkan aturan, lokasi file/baris,
+penjelasan, dan tautan artifact. Nilai secret dan potongan kode tidak dicetak.
 
 Dashboard memakai TanStack Start/Nitro. Helper build/image lama mengharapkan dist
 frontend statis untuk Nginx, sedangkan script build produksi dashboard juga
