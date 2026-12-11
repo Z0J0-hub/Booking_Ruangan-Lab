@@ -18,7 +18,6 @@ export interface SignUpResult extends AuthResult {
   requiresEmailConfirmation?: boolean;
 }
 
-// Internal contract: pages and other features use the store, not this adapter.
 export interface AuthService {
   getSession(): Promise<Session | null>;
   getProfile(userId: string): Promise<Profile>;

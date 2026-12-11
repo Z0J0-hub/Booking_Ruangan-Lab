@@ -1,15 +1,16 @@
 import type { Booking, Profile } from '../../lib/types';
 import { readInput } from '../../lib/inputPolicy.ts';
 
-export type BookingAction = 'approve' | 'reject' | 'cancel';
+export type BookingAction = 'approve' | 'reject';
 const rejectionPrefix = 'Ditolak: ';
 
-export function bookingActions(booking: Booking, user: Pick<Profile, 'role'> | null, now = new Date()): BookingAction[] {
+export function bookingActions(booking: Booking, user: Pick<Profile, 'role'> | null, _now = new Date()): BookingAction[] {
+  void _now; // Preserve callers passing a clock; decisions only depend on pending status.
   if (user?.role !== 'admin') return [];
   if (booking.status === 'pending') {
     return ['approve', 'reject'];
   }
-  return booking.status === 'approved' && new Date(booking.start_time) > now ? ['cancel'] : [];
+  return [];
 }
 
 export function bookingOutcome(booking: Pick<Booking, 'status' | 'cancellation_reason'>) {
@@ -27,10 +28,7 @@ export function bookingDecision(booking: Booking, user: Pick<Profile, 'role'> | 
   }
   if (action === 'approve') return { status: 'approved', cancellation_reason: null };
   const explanation = readInput('reason', reason);
-  if (action === 'cancel' && explanation.startsWith(rejectionPrefix.trimEnd())) {
-    throw new Error('Alasan pembatalan tidak boleh diawali dengan "Ditolak:".');
-  }
-  return { status: 'cancelled', cancellation_reason: action === 'reject' ? rejectionPrefix + explanation : explanation };
+  return { status: 'cancelled', cancellation_reason: rejectionPrefix + explanation };
 }
 
 export function bookingSchedule(date: string, time: string, duration: number, now = new Date()) {

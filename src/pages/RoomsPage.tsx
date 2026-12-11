@@ -6,14 +6,15 @@ import { useAuthStore } from '@/features/auth';
 import type { Booking, Room } from '@/lib/types';
 import { RoomBookingModal } from '@/components/RoomBookingModal';
 import { Modal } from '@/components/Modal';
-import { DoorOpen, MapPin, Plus, Users, Pencil, Loader2 } from 'lucide-react';
+import { DoorOpen, MapPin, Plus, Users, Trash2, Loader2 } from 'lucide-react';
 
 export function RoomsPage() {
   const { user } = useAuthStore();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
-  const [editingRoom, setEditingRoom] = useState<Room | null>(null);
+  const [roomToDelete, setRoomToDelete] = useState<Room | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [showRoomEditor, setShowRoomEditor] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -38,12 +39,23 @@ export function RoomsPage() {
 
   const saveRoom = async (roomData: Pick<Room, 'name' | 'location' | 'capacity' | 'description'>) => {
     if (!user) return 'Silakan masuk kembali.';
-    try { await reservations.saveRoom(user, roomData, editingRoom?.id); }
+    try { await reservations.saveRoom(user, roomData); }
     catch (error) { return error instanceof Error ? error.message : 'Ruangan gagal disimpan.'; }
     setShowRoomEditor(false);
-    setEditingRoom(null);
     await fetchRooms();
     return null;
+  };
+
+  const deleteRoom = async () => {
+    if (!user || !roomToDelete || deleting) return;
+    setDeleting(true);
+    try {
+      await reservations.deleteRoom(user, roomToDelete.id);
+      setRoomToDelete(null);
+      await fetchRooms();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Ruangan gagal dihapus.');
+    } finally { setDeleting(false); }
   };
 
   return (
@@ -55,7 +67,7 @@ export function RoomsPage() {
           <p className="mt-1 text-sm text-slate-600">Pilih ruang, tentukan waktu dan durasi, lalu jelaskan kegiatan Anda.</p>
         </div>
         {isAdmin && (
-          <button onClick={() => { setEditingRoom(null); setShowRoomEditor(true); }} className="inline-flex items-center gap-2 bg-teal-800 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-900">
+          <button onClick={() => setShowRoomEditor(true)} className="inline-flex items-center gap-2 bg-teal-800 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-900">
             <Plus className="h-4 w-4" /> Tambah Ruangan
           </button>
         )}
@@ -92,7 +104,7 @@ export function RoomsPage() {
                     </div>
                   </div>
                   {isAdmin && (
-                    <button title="Edit ruangan" onClick={() => { setEditingRoom(room); setShowRoomEditor(true); }} className="p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"><Pencil className="h-4 w-4" /></button>
+                    <button title="Hapus ruangan" onClick={() => { setError(''); setRoomToDelete(room); }} className="p-2 text-red-700 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
                   )}
                 </div>
                 <p className="mt-4 min-h-10 break-words text-sm leading-5 text-slate-600">{room.description || 'Ruang belajar dan diskusi.'}</p>
@@ -100,7 +112,7 @@ export function RoomsPage() {
                   <span className="inline-flex items-center gap-1.5 text-sm text-slate-500"><Users className="h-4 w-4" /> Kapasitas {room.capacity} orang</span>
                   <span className="text-sm text-slate-500">{roomBookings.length} jadwal tercatat</span>
                 </div>
-                <button onClick={() => setSelectedRoom(room)} className="mt-4 w-full border border-teal-800 px-4 py-2.5 text-sm font-semibold text-teal-900 hover:bg-teal-800 hover:text-white">Pilih Jadwal</button>
+                {!isAdmin && <button onClick={() => setSelectedRoom(room)} className="mt-4 w-full border border-teal-800 px-4 py-2.5 text-sm font-semibold text-teal-900 hover:bg-teal-800 hover:text-white">Pilih Jadwal</button>}
               </article>
             );
           })}
@@ -119,11 +131,19 @@ export function RoomsPage() {
 
       {showRoomEditor && (
         <RoomEditorModal
-          room={editingRoom}
-          onClose={() => { setShowRoomEditor(false); setEditingRoom(null); }}
+          room={null}
+          onClose={() => setShowRoomEditor(false)}
           onSave={saveRoom}
         />
       )}
+      <Modal open={!!roomToDelete} onClose={() => { if (!deleting) setRoomToDelete(null); }} title="Hapus Ruangan" size="sm">
+        <p className="text-sm text-slate-700">Hapus {roomToDelete?.name}? Ruangan yang memiliki riwayat reservasi tidak dapat dihapus.</p>
+        {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+        <div className="mt-5 flex justify-end gap-3">
+          <button disabled={deleting} onClick={() => setRoomToDelete(null)} className="px-3 py-2">Batal</button>
+          <button disabled={deleting} onClick={() => void deleteRoom()} className="bg-red-700 px-4 py-2 text-white disabled:opacity-50">{deleting ? 'Menghapus...' : 'Hapus'}</button>
+        </div>
+      </Modal>
     </div>
   );
 }

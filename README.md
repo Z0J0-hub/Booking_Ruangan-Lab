@@ -1,166 +1,62 @@
-# Reservasi Ruangan Perpustakaan
+# Reservasi Ruangan
 
-**Alur Jenkins aktif sekarang hanya PR menuju development.** Ikuti
-[PR_ONLY.md](PR_ONLY.md) untuk tahap, parameter, batas build yang direview, dan
-tes STRIDE rollback-only. Pilihan branch, percobaan OWASP dan DAST sudah dihapus
-dari job aktif; catatan mode sebelumnya di bawah adalah riwayat konfigurasi.
-
-Pembaruan PR development + SAST OWASP 2025: [PR_OWASP_2025.md](PR_OWASP_2025.md).
-Mode PR memakai polling metadata GitHub dan memindai source PR sebagai data.
-PR menuju development juga diaudit paket frontend-nya dari lockfile merge yang sama,
-tanpa memasang dependency atau menjalankan skrip PR; temuan tinggi/kritis memblokir.
-Jenkinsfile dan toolchain PR dipin ke commit yang direview; pembaruan pin dilakukan admin.
-Pilihan branch mengambil kode terbaru ilyas secara terpisah pada setiap build.
-Laporan SAST HTML, mapping kategori, dan identitas merge tersedia di Artifacts Jenkins.
-
-Pipeline aktif juga memiliki gate Secret Detection sebelum pemeriksaan lain dan
-scan image setelah build. Untuk mencegah secret masuk commit/push lokal, jalankan
-`npm.cmd run ci:secrets:setup` lalu `npm.cmd run secrets:hooks` pada setiap clone.
-Pengelolaan credential dan cakupan deteksi dijelaskan di [PR_ONLY.md](PR_ONLY.md).
-Secret backend disimpan di Jenkins Credentials; `.env` lokal tetap ignored.
-
-Jenkins sehari-hari cukup **reservasi-pipeline** dengan `Jenkinsfile.dev` dari
-branch asal `ilyas`. **PILIH_PEMERIKSAAN**
-menawarkan pemeriksaan PR dari branch mana pun dalam repo tim menuju development,
-kode branch ilyas terbaru dari GitHub (tanpa perlu PR),
-atau percobaan alat memakai contoh OWASP (bukan aplikasi). Percobaan hijau berarti
-contoh bermasalah berhasil ditolak. Job percobaan lama berada dalam
-folder arsip-reservasi dan nonaktif. Anggota kelompok dapat mengajukan PR dari
-branch masing-masing menuju development.
-
-Dokumen aktif: [arsitektur](ARCHITECTURE.md), [operasi dan demo rollback Windows](OPERATIONS.md),
-[status seluruh rubrik](RUBRIK_STATUS.md), serta [CI/PR/DAST](CI_PR_DAST.md).
-Untuk demo lokal terpantau: `npm.cmd run build` lalu `npm.cmd run ops:serve`.
-Drill terisolasi: `npm.cmd run ops:drill`.
-Panduan presentasi: [DEMO_CHECKLIST.md](DEMO_CHECKLIST.md); bahan paper:
-[PAPER_DRAFT.md](PAPER_DRAFT.md) (belum final).
-
-React + TypeScript + Vite dengan Supabase Auth dan PostgreSQL. Versi ini
-memulihkan aplikasi dari branch lokal `kirim-supabase`, sambil mempertahankan
-pipeline CI. Browser mengakses Supabase langsung; Express/MySQL di `backend/`
-adalah legacy dan tidak dipakai aplikasi aktif.
+React, TypeScript, Vite, dan Supabase Auth/PostgreSQL. Frontend masih mengakses Supabase langsung. Backend Express/PostgreSQL tersedia tetapi belum menjadi jalur reservasi frontend.
 
 ## Menjalankan lokal
 
-Prasyarat: Node.js 24 dan npm. Tidak perlu Docker, WSL, atau database lokal.
+Prasyarat Node.js 24 dan npm. Jalankan `npm.cmd ci`. Gunakan satu `.env` di root; jika belum ada, salin `.env.example` dan isi konfigurasi lokal. Jangan menimpa konfigurasi yang sudah bekerja.
 
-```bat
-npm.cmd ci
-copy .env.example .env
-```
+Jalankan `npm.cmd run supabase:check`, lalu `npm.cmd run dev`. Alamat mengikuti output Vite. Variabel VITE_* hanya boleh berisi konfigurasi publik, bukan service-role key, password, atau secret database.
 
-Jika `.env` sudah ada dan benar, jangan ditimpa. Isi URL project serta public
-anon/publishable key dari Supabase, lalu:
+## Validasi
 
-```bat
-npm.cmd run supabase:check
-npm.cmd run supabase:check -- --remote
-npm.cmd run dev
-```
+- `npm.cmd run lint` dan `npm.cmd run typecheck`: kualitas kode.
+- `npm.cmd run test:app`: auth, reservasi, validasi, dan SQL lokal.
+- `npm.cmd run test:ci`: modul pipeline.
+- `npm.cmd run build`: build frontend.
 
-Buka alamat yang ditampilkan Vite, biasanya `http://localhost:5173`.
-Konfigurasi `.env` lama yang sudah dipakai tidak diubah oleh pemulihan kode.
-Secret/service_role key tidak boleh digunakan sebagai nilai `VITE_*`.
+Tes lokal tidak membuktikan login, RLS, dan database remote sudah benar. CI tidak menerapkan migrasi otomatis.
 
-## Supabase
+## Dokumentasi utama
 
-[Setup dan pemeriksaan database](supabase/README.md) menjelaskan project baru
-serta pemeriksaan read-only untuk project yang sudah berisi data. Jangan
-menjalankan ulang schema instalasi pada project yang sudah bekerja.
+| Dokumen | Isi |
+|---|---|
+| [CI_DEVELOPMENT.md](./docs/4-1-quality-gates/CI_DEVELOPMENT.md) | Alur Jenkins, parameter, gate, credentials, dan artifact |
+| [RINGKASAN_SCAN.md](./docs/3-1-container-image/RINGKASAN_SCAN.md) | Total scan image dan hasil minimalisasi |
+| [RUBRIK_STATUS.md](./RUBRIK_STATUS.md) | Status pekerjaan dan bukti pengujian ringkas |
+| [ARCHITECTURE.md](./docs/1-1-application-design/ARCHITECTURE.md) | Arsitektur dan batas kepercayaan |
+| [STRIDE_MATRIX.md](./docs/1-2-threat-modeling/STRIDE_MATRIX.md) | Ancaman, mitigasi, dan batas verifikasi |
+| [OPERATIONS.md](./docs/5-3-incident-response/OPERATIONS.md) | Operasi lokal, monitoring, rollback, dan SOP |
+| [backend/README.md](./backend/README.md) | Konfigurasi dan endpoint Express/PostgreSQL |
+| [supabase/README.md](./supabase/README.md) | Setup dan migrasi database |
+| [supabase/STRIDE_TESTS.md](./supabase/STRIDE_TESTS.md) | Pengujian RLS dengan rollback |
+| [src/features/auth/README.md](./src/features/auth/README.md) | Struktur modul auth |
+| [PAPER_DRAFT.md](./docs/6-3-paper/PAPER_DRAFT.md) | Bahan paper historis, belum final |
 
-Di Authentication, aktifkan email/password. Atur Site URL dan Redirect URLs
-sesuai origin frontend, termasuk port Vite yang benar. Signup, login, refresh
-session, reset password, dan logout disediakan Supabase Auth. Profil aplikasi
-tersimpan di `profiles` dan dibuat oleh trigger pada `auth.users`.
+Pengembangan pipeline hanya di `Jenkinsfile.dev`. `Jenkinsfile` masih template lama dan menjadi tujuan pemindahan setelah pengembangan teruji.
 
-Role aplikasi pada versi yang dipulihkan adalah `student` dan `admin`. Role
-privileged tidak diambil dari metadata signup. Booking baru berstatus `pending`
-untuk diproses admin; QR check-in dan auto-approval dari versi MySQL belum
-termasuk versi Supabase ini. Pengguna biasa hanya melihat booking sendiri;
-constraint database tetap menolak bentrok lintas pengguna.
+## Peta folder sesuai rubrik
 
-## Validasi dan CI
+Nomor folder mengikuti bagian dan poin rubrik, misalnya `3-1` berarti bagian 3, poin 1. Folder menunjukkan letak implementasi, bukan tanda bahwa seluruh kriteria sudah terpenuhi.
 
-Kelola Sesi menyediakan Setujui dan Tolak untuk reservasi menunggu. Tolak wajib
-disertai alasan; sesi yang telah disetujui dapat dibatalkan sebelum mulai.
-Keterangan reservasi, alasan, dan keterangan ruangan dibatasi 300 karakter dengan
-penghitung pada form. Batas akun: nama lengkap 100, username 50, email 254,
-telepon 20, NIM 32, dan password 128 karakter. Nama ruangan maksimal 100,
-lokasi 160, dan kapasitas bilangan bulat 1–500.
+| Poin | Aspek | Lokasi |
+|---|---|---|
+| 1.1 | Application design | `docs/1-1-application-design/` |
+| 1.2 | Threat modeling | `docs/1-2-threat-modeling/`, `scripts/1-2-threat-modeling/` |
+| 2.1 | SAST | `scripts/2-1-sast/`, `security/2-1-sast/` |
+| 2.2 | SCA | `scripts/2-2-sca/` |
+| 2.3 | Secrets management dan detection | `scripts/2-3-secrets/`; penyimpanan Jenkins: `scripts/jenkins/credentials.mjs` |
+| 3.1 | Container image scanning | `scripts/3-1-container-image/`, `docs/3-1-container-image/`; Dockerfile di `frontend/` dan `backend/` |
+| 3.2 | IaC security dan hardening | `scripts/3-2-iac-hardening/`; scanner bersama di `scripts/shared/trivy.mjs`; Compose di root |
+| 3.3 | Network dan cloud security | `scripts/3-3-network-cloud/`: policy jaringan dan inventory SQL read-only; kontrol Compose di root dan RLS di `supabase/`; cloud live belum diverifikasi |
+| 4.1 | Quality gates dan fail-fast | `scripts/4-1-quality-gates/`, `docs/4-1-quality-gates/`, `Jenkinsfile.dev` |
+| 4.2 | DAST | `scripts/4-2-dast/`; tersedia terpisah, tidak aktif pada alur PR |
+| 4.3 | Pipeline efficiency | Cache/timeout di helper pipeline; belum ada modul benchmark khusus |
+| 5.1 | Centralized logging dan SIEM | `scripts/5-1-logging/`; collector lokal, belum SIEM eksternal |
+| 5.2 | Monitoring dan alerting | `scripts/5-2-monitoring/`, `observability/5-2-monitoring/` |
+| 5.3 | Incident response dan rollback | `scripts/5-3-incident-response/`, `docs/5-3-incident-response/` |
+| 6.1 | Dokumen perancangan | Menggunakan dokumen bagian 1; bukti pengumpulan LMS belum disimpan |
+| 6.2 | Demo aplikasi | Bukti ringkas di `RUBRIK_STATUS.md`; belum ada berkas presentasi |
+| 6.3 | Paper publikasi | `docs/6-3-paper/`; masih draf |
 
-Komponen `BoundedField` menangani batas form. `inputPolicy` memvalidasi input
-sebelum request; modul `features/reservations` menyimpan aturan jadwal WIB,
-keputusan admin, penulisan database, dan penolakan submit yang masih diproses.
-Batas panjang dan submit bersamaan ini belum merupakan rate limiter server.
-
-Jalankan `npm.cmd run test:app` untuk tes auth, validasi, reservasi, dan SQL pada
-PostgreSQL WASM lokal. Tes SQL ini juga menjalankan 14 skenario STRIDE asli,
-tetapi tidak membuktikan konfigurasi Supabase remote. Instalasi baru memakai
-schema lengkap; project lama memerlukan `supabase/input_limits_migration.sql`
-agar batas baru ikut dipaksakan database. CI tidak menerapkan migrasi otomatis.
-
-[Rencana CI dan keamanan](CI_SECURITY_PLAN.md) memetakan kebutuhan proposal ke gate,
-tes, bukti, batas cakupan, dan setup PR menuju development.
-
-[Modul auth](src/features/auth/README.md) mengelompokkan halaman, service Supabase,
-dan store sesi. Fitur lain memakai interface `@/features/auth`.
-
-```bat
-npm.cmd run lint
-npm.cmd run typecheck
-npm.cmd run test:auth
-npm.cmd run test:ci
-npm.cmd run test:secret-gate
-npm.cmd run ci:sast
-npm.cmd run test:stride-runner
-npm.cmd run build
-npm.cmd run ci:audit
-npm.cmd run ci:secrets
-node --test scripts/ci/audit.test.mjs scripts/supabase/check.test.mjs
-```
-
-[CI_DEVELOPMENT.md](CI_DEVELOPMENT.md) menjelaskan Jenkins Windows. Audit memeriksa
-paket frontend aktif; dependency server legacy tidak ikut dianggap backend aktif.
-Scan secret memeriksa source kerja menggunakan Gitleaks portable, dengan laporan
-tanpa nilai credential. Pengembangan CI dilakukan di `ilyas`, lalu PR ke `development`.
-[Matriks STRIDE](STRIDE_MATRIX.md) membedakan kontrol sumber dan bukti yang belum diuji.
-Build/lint bukan bukti login, database, atau RLS sudah berjalan pada project remote.
-Runner [STRIDE database](supabase/STRIDE_TESTS.md) tersedia sebagai tahap opt-in;
-tes lokal runner tidak mengakses database dan tidak membuktikan policy remote.
-
-## Docker opsional
-
-Compose hanya menjalankan frontend Nginx, dengan Supabase terkelola di luar
-container. Gunakan alur build dan scan berikut bila Docker Desktop sudah berjalan:
-
-```powershell
-# Install Docker Desktop untuk user Windows ini (download dapat dilanjutkan)
-npm.cmd run docker:install
-# Setup scanner jika belum tersedia
-npm.cmd run ci:infra:setup
-# Build, export, audit dependency, dan scan image (tanpa menjalankan container)
-npm.cmd run docker:scan
-# Ulangi build/scan, lalu jalankan hanya jika seluruh gate lolos
-npm.cmd run docker:up
-```
-
-`docker:scan` tetap memindai image jika audit dependency diblokir, lalu mengembalikan
-status gagal jika salah satu gate tidak lolos. Image scan memeriksa kerentanan paket,
-bukan secret atau DAST. Laporan ada di `reports/infra/summary.json`,
-`reports/audit/summary.json`, dan `reports/image/summary.json`. Identitas image serta
-SHA-256 arsip yang dipindai disimpan di `reports/image/identity.json`.
-Arsip `.runtime/images/frontend.tar` disimpan lokal agar bisa diperiksa ulang.
-`docker:up` menunggu healthcheck, memverifikasi image, dan menguji `/health`.
-Kontrol runtime dicatat di `reports/image/runtime.json` setelah container berjalan.
-Frontend tersedia di `http://127.0.0.1:8081`; hentikan dengan `docker compose down`.
-Perintah ini tidak memasang dependency otomatis: gunakan `npm.cmd ci` pada checkout baru.
-Installer Docker Desktop 4.101.0 diunduh dari Docker, diperiksa SHA-256 sesuai
-manifest winget dan tanda tangan digitalnya sebelum dijalankan. Mode per-user
-memakai WSL 2 dan menyimpan data Docker di `D:\DockerData`. Instalasi menerima
-lisensi Docker Desktop dan menjalankan aplikasinya; restart Windows mungkin diperlukan.
-
-Konfigurasi publik disisipkan saat build; rebuild setelah menggantinya. Compose staging dan
-production berdiri sendiri. Docker belum diuji pada lingkungan Windows latihan.
-
-`Jenkinsfile` utama dan panduan deployment lama masih merupakan referensi
-arsitektur Express/MySQL; gunakan `Jenkinsfile.dev` untuk pipeline aktif ini.
+`scripts/pr/` mengatur pengambilan PR, build, dan penggabungan hasil. `scripts/jenkins/` mengelola integrasi Jenkins. `scripts/shared/` berisi Trivy yang dipakai poin 3.1 dan 3.2. `scripts/supabase/` menangani validasi konfigurasi aplikasi. Laporan otomatis tetap di `reports/` agar artifact Jenkins konsisten; file sementara dan cache tetap di `.runtime/` dan `.tools/`.

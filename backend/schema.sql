@@ -1,3 +1,5 @@
+-- LEGACY MYSQL REFERENCE ONLY. Not executed by the PostgreSQL backend.
+-- Never apply this file to Supabase; see backend/README.md and supabase/README.md.
 CREATE TABLE IF NOT EXISTS users (
   id CHAR(36) PRIMARY KEY,
   username VARCHAR(80) NOT NULL UNIQUE,

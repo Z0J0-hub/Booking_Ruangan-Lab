@@ -12,6 +12,7 @@ export function isValidSchedule(start, end, now = new Date()) {
   const endMinutes = localEnd.getUTCHours() * 60 + localEnd.getUTCMinutes();
 
   return start > now
+    && localStart.toISOString().slice(0, 10) === localEnd.toISOString().slice(0, 10)
     && weekday >= 1 && weekday <= 5
     && startMinutes >= 8 * 60 && endMinutes <= 18 * 60
     && startMinutes % 30 === 0 && endMinutes % 30 === 0

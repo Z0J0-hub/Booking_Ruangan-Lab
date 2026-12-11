@@ -19,7 +19,7 @@ export function createReservationService(client: SupabaseClient) {
   return {
     async list(viewer: Viewer) {
       let query = client.from('bookings')
-        .select(viewer.role === 'admin' ? '*, room:rooms(*), profile:profiles(*)' : '*, room:rooms(*)')
+        .select('*, room:rooms(*)')
         .not('room_id', 'is', null).order('start_time', { ascending: true });
       if (viewer.role !== 'admin') query = query.eq('user_id', viewer.id);
       const { data, error } = await query;
@@ -28,6 +28,7 @@ export function createReservationService(client: SupabaseClient) {
     },
 
     async create(viewer: Viewer, input: BookingInput) {
+      if (viewer.role !== 'student') throw new Error('Hanya mahasiswa yang dapat mengajukan reservasi.');
       const purpose = readInput('purpose', input.purpose);
       const schedule = bookingSchedule(input.date, input.time, input.duration);
       return write(`create:${viewer.id}`, async () => {
@@ -48,13 +49,24 @@ export function createReservationService(client: SupabaseClient) {
 
     async saveRoom(viewer: Viewer, input: RoomInput, roomId?: string) {
       if (viewer.role !== 'admin') throw new Error('Hanya admin yang dapat mengelola ruangan.');
+      if (roomId) throw new Error('Admin hanya dapat menambah atau menghapus ruangan.');
       const values = { name: readInput('name', input.name), location: readInput('location', input.location),
         description: readInput('description', input.description), capacity: readCapacity(input.capacity) };
       return write(`room:${roomId || 'new'}`, async () => {
-        const query = roomId ? client.from('rooms').update(values).eq('id', roomId) : client.from('rooms').insert(values);
+        const query = client.from('rooms').insert(values);
         const { data, error } = await query.select('id').maybeSingle();
         if (error) throw error;
         if (!data) throw new Error('Ruangan tidak tersimpan. Periksa akses dan muat ulang daftar.');
+      });
+    },
+
+    async deleteRoom(viewer: Viewer, roomId: string) {
+      if (viewer.role !== 'admin') throw new Error('Hanya admin yang dapat menghapus ruangan.');
+      return write(`room:${roomId}`, async () => {
+        const { data, error } = await client.from('rooms').delete().eq('id', roomId).select('id').maybeSingle();
+        if (error?.code === '23514' || error?.code === '23503') throw new Error('Ruangan memiliki riwayat reservasi dan tidak dapat dihapus.');
+        if (error) throw error;
+        if (!data) throw new Error('Ruangan tidak dihapus. Periksa akses dan muat ulang daftar.');
       });
     },
   };

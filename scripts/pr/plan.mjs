@@ -30,7 +30,7 @@ export async function github(route, request = fetch) {
 export function scanKey(pr, scannerRevision) {
   return createHash('sha256').update(`${pr.number}:${pr.target}:${pr.head}:${pr.base}:${scannerRevision}`).digest('hex');
 }
-export async function makePlan({ request = fetch, force = false, prNumber = '', revision = process.env.GIT_COMMIT } = {}) {
+export async function makePlan({ request = fetch, force = false, prNumber = '', revision = process.env.GIT_COMMIT, completedFile = stateFile } = {}) {
   if (!/^[a-f0-9]{40}$/.test(revision || '')) throw new Error('TRUSTED_SCANNER_REVISION_REQUIRED');
   let candidates;
   if (prNumber) {
@@ -48,7 +48,7 @@ export async function makePlan({ request = fetch, force = false, prNumber = '', 
     }
   }
   let completed = {};
-  try { completed = JSON.parse(readFileSync(stateFile, 'utf8')); }
+  try { completed = JSON.parse(readFileSync(completedFile, 'utf8')); }
   catch (error) { if (error.code !== 'ENOENT') throw new Error('INVALID_PR_STATE'); }
   for (const candidate of candidates) {
     const pr = validatePr(candidate); const key = scanKey(pr, revision);

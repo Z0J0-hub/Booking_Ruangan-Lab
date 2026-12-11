@@ -13,6 +13,7 @@ function database(result = { data: { id: pending.id }, error: null }) {
   const calls = [];
   const chain = {
     update(values) { calls.push(['update', values]); return this; },
+    delete() { calls.push(['delete']); return this; },
     insert(values) { calls.push(['insert', values]); return this; },
     eq(key, value) { calls.push(['eq', key, value]); return this; },
     select(value) { calls.push(['select', value]); return this; },
@@ -31,7 +32,7 @@ test('admins can approve and reject pending reservations before, at, and after t
   assert.deepEqual(bookingActions(pending, student, now), []);
   assert.deepEqual(bookingActions(pending, null, now), []);
   for (const status of ['cancelled', 'completed', 'in_progress']) assert.deepEqual(bookingActions({ ...pending, status }, admin, now), []);
-  assert.deepEqual(bookingActions({ ...pending, status: 'approved' }, admin, now), ['cancel']);
+  assert.deepEqual(bookingActions({ ...pending, status: 'approved' }, admin, now), []);
   assert.deepEqual(bookingActions({ ...pending, status: 'approved' }, admin, new Date(pending.start_time)), []);
 });
 
@@ -45,7 +46,7 @@ test('rejection has a required bounded reason and stays compatible with current 
   assert.throws(() => bookingDecision({ ...pending, status: 'approved' }, admin, 'reject', 'No', now), /diizinkan/);
   assert.equal(bookingDecision(pending, admin, 'reject', 'x'.repeat(300), now).cancellation_reason.length, 309);
   assert.equal(bookingOutcome({ status: 'cancelled', cancellation_reason: 'Perbaikan ruangan' }).rejected, false);
-  assert.throws(() => bookingDecision({ ...pending, status: 'approved' }, admin, 'cancel', 'Ditolak: ambigu', now), /tidak boleh/);
+  assert.throws(() => bookingDecision({ ...pending, status: 'approved' }, admin, 'cancel', 'Ditolak: ambigu', now), /diizinkan/);
 });
 
 test('schedule always uses Jakarta time and rejects invalid dates and forged durations', () => {
@@ -89,6 +90,18 @@ test('decisions compare existing status and never report success for zero affect
   await assert.rejects(createReservationService(db.client).decide(admin, pending, 'reject', 'Tidak tersedia'), /tidak berubah/);
   assert.ok(db.calls.some(([method, field, value]) => method === 'eq' && field === 'status' && value === 'pending'));
   assert.deepEqual(db.calls.find(([method]) => method === 'update')[1], { status: 'cancelled', cancellation_reason: 'Ditolak: Tidak tersedia' });
+});
+
+test('room deletion requires admin, preserves history errors, and rejects stale deletion', async () => {
+  const db = database();
+  await assert.rejects(createReservationService(db.client).deleteRoom(student, 'room'), /admin/);
+  await assert.rejects(createReservationService(db.client).saveRoom(admin, { name: 'Room', location: 'Floor', capacity: 4, description: '' }, 'existing-room'), /menambah atau menghapus/);
+  await assert.rejects(createReservationService(db.client).create(admin, {}), /mahasiswa/);
+  assert.deepEqual(db.calls, []);
+  await createReservationService(db.client).deleteRoom(admin, 'unused-room');
+  assert.ok(db.calls.some(([method, field, value]) => method === 'eq' && field === 'id' && value === 'unused-room'));
+  await assert.rejects(createReservationService(database({ data: null, error: { code: '23514' } }).client).deleteRoom(admin, 'used-room'), /riwayat/);
+  await assert.rejects(createReservationService(database({ data: null, error: null }).client).deleteRoom(admin, 'missing-room'), /tidak dihapus/);
 });
 
 test('approval of a past pending reservation persists and returns the saved record with its display data', async () => {

@@ -22,7 +22,7 @@ export function LibraryBookingsPage() {
   const { user } = useAuthStore();
   const { bookings, loading, actionLoading, error, warning, load, clear, decide } = useReservations();
   const [filter, setFilter] = useState<BookingStatus | 'rejected' | 'all'>('all');
-  const [decision, setDecision] = useState<{ booking: Booking; action: 'reject' | 'cancel' } | null>(null);
+  const [decision, setDecision] = useState<{ booking: Booking; action: 'reject' } | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const isAdmin = user?.role === 'admin';
   const userId = user?.id;
@@ -53,7 +53,6 @@ export function LibraryBookingsPage() {
     if (filter === 'rejected') return rejected;
     return booking.status === filter && (filter !== 'cancelled' || !rejected);
   }), [bookings, filter]);
-  const rejecting = decision?.action === 'reject';
 
   return (
     <div className="mx-auto max-w-7xl space-y-7">
@@ -63,7 +62,7 @@ export function LibraryBookingsPage() {
           <h1 className="mt-1 text-2xl font-bold text-slate-900">{isAdmin ? 'Kelola Sesi Booking' : 'Booking Saya'}</h1>
           <p className="mt-1 text-sm text-slate-600">{isAdmin ? 'Tinjau permintaan dan kelola sesi penggunaan ruangan.' : 'Pantau status dan jadwal ruangan yang Anda ajukan.'}</p>
         </div>
-        {isAdmin && <span className="border-l-2 border-teal-700 pl-3 text-sm text-slate-600">Admin dapat menyetujui, menolak, atau membatalkan reservasi dengan alasan.</span>}
+        {isAdmin && <span className="border-l-2 border-teal-700 pl-3 text-sm text-slate-600">Admin dapat menyetujui atau menolak permintaan yang masih menunggu.</span>}
       </header>
 
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-4">
@@ -116,9 +115,6 @@ export function LibraryBookingsPage() {
                     {actions.includes('reject') && (
                       <button disabled={!!actionLoading} onClick={() => { setCancelReason(''); setDecision({ booking, action: 'reject' }); }} className="inline-flex items-center gap-1.5 border border-red-200 px-3 py-2 text-sm font-medium text-red-800 hover:bg-red-50 disabled:opacity-50"><X className="h-4 w-4" /> Tolak</button>
                     )}
-                    {actions.includes('cancel') && (
-                      <button disabled={!!actionLoading} onClick={() => { setCancelReason(''); setDecision({ booking, action: 'cancel' }); }} title="Batalkan sesi dengan alasan" className="inline-flex items-center gap-1.5 border border-red-200 px-3 py-2 text-sm font-medium text-red-800 hover:bg-red-50 disabled:opacity-50"><X className="h-4 w-4" /> Batalkan</button>
-                    )}
                     {actionLoading === booking.id && <Loader2 className="mt-2 h-4 w-4 animate-spin text-slate-500" />}
                   </div>
                 )}
@@ -128,18 +124,18 @@ export function LibraryBookingsPage() {
         </div>
       )}
 
-      <Modal open={!!decision} onClose={closeDecision} title={rejecting ? 'Tolak Reservasi' : 'Batalkan Sesi'} size="sm">
+      <Modal open={!!decision} onClose={closeDecision} title="Tolak Reservasi" size="sm">
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void confirmDecision(); }}>
-          <p className="text-sm text-slate-600">{rejecting ? 'Tuliskan alasan penolakan reservasi.' : 'Tuliskan alasan pembatalan sesi.'} Alasan akan ditampilkan kepada mahasiswa.</p>
+          <p className="text-sm text-slate-600">Tuliskan alasan penolakan reservasi. Alasan akan ditampilkan kepada mahasiswa.</p>
           {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
           <label className="block text-sm font-medium text-slate-700">
-            {rejecting ? 'Alasan penolakan' : 'Alasan pembatalan'}
+            Alasan penolakan
             <BoundedTextarea field="reason" required autoFocus rows={4} value={cancelReason} onValueChange={setCancelReason} disabled={!!actionLoading} className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm focus:border-red-600 focus:outline-none focus:ring-2 focus:ring-red-600/15" />
           </label>
           <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
             <button type="button" disabled={!!actionLoading} onClick={closeDecision} className="px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">Kembali</button>
             <button type="submit" disabled={!cancelReason.trim() || !!actionLoading} className="inline-flex items-center gap-2 bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-50">
-              {actionLoading && <Loader2 className="h-4 w-4 animate-spin" />}{rejecting ? 'Tolak Reservasi' : 'Batalkan Sesi'}
+              {actionLoading && <Loader2 className="h-4 w-4 animate-spin" />}Tolak Reservasi
             </button>
           </div>
         </form>

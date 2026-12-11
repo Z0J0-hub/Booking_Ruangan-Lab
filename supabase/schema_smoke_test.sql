@@ -122,16 +122,15 @@ BEGIN
   UPDATE public.bookings SET status = 'approved' WHERE id = current_setting('test.booking')::uuid;
   GET DIAGNOSTICS affected = ROW_COUNT;
   IF affected <> 1 THEN RAISE EXCEPTION 'FAIL: admin cannot approve booking'; END IF;
-  BEGIN
-    UPDATE public.bookings SET status = 'cancelled' WHERE id = current_setting('test.booking')::uuid;
-    RAISE EXCEPTION 'FAIL: cancellation without reason accepted';
-  EXCEPTION WHEN check_violation THEN NULL;
-  END;
-  UPDATE public.bookings SET status = 'cancelled', cancellation_reason = 'Test cancellation'
+  UPDATE public.bookings SET status = 'cancelled', cancellation_reason = 'Ditolak: Late decision'
   WHERE id = current_setting('test.booking')::uuid;
-  IF (SELECT count(*) FROM public.audit_logs WHERE resource_id = current_setting('test.booking')::uuid) <> 3 THEN
-    RAISE EXCEPTION 'FAIL: booking audit records missing';
-  END IF;
+  GET DIAGNOSTICS affected = ROW_COUNT;
+  IF affected <> 0 THEN RAISE EXCEPTION 'FAIL: admin changed an approved booking'; END IF;
+  UPDATE public.bookings SET status = 'cancelled', cancellation_reason = 'Ditolak: Test rejection'
+    WHERE room_id = current_setting('test.room')::uuid
+      AND start_time = current_setting('test.start')::timestamptz + interval '1 hour';
+  GET DIAGNOSTICS affected = ROW_COUNT;
+  IF affected <> 1 THEN RAISE EXCEPTION 'FAIL: admin cannot reject pending booking'; END IF;
   BEGIN
     DELETE FROM public.audit_logs WHERE resource_id = current_setting('test.booking')::uuid;
     RAISE EXCEPTION 'FAIL: client can delete audit logs';
@@ -140,12 +139,21 @@ BEGIN
 END;
 $$;
 
+-- Audit verification is performed as the database operator, not app admin.
+RESET ROLE;
+DO $$ BEGIN
+  IF (SELECT count(*) FROM public.audit_logs WHERE resource_id = current_setting('test.booking')::uuid) <> 2 THEN
+    RAISE EXCEPTION 'FAIL: booking audit records missing';
+  END IF;
+END $$;
+SET LOCAL ROLE authenticated;
+
 -- The cancelled slot can be reused.
 SELECT set_config('request.jwt.claim.sub', current_setting('test.student_b'), true);
 INSERT INTO public.bookings (user_id, room_id, start_time, end_time, purpose)
 VALUES (auth.uid(), current_setting('test.room')::uuid,
-  current_setting('test.start')::timestamptz,
-  current_setting('test.start')::timestamptz + interval '1 hour', 'Reused slot');
+  current_setting('test.start')::timestamptz + interval '1 hour',
+  current_setting('test.start')::timestamptz + interval '2 hours', 'Reused slot');
 
 SET LOCAL ROLE anon;
 DO $$

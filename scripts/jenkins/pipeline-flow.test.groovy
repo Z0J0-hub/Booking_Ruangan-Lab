@@ -8,7 +8,7 @@ def runPipeline = { int discoveryCode, boolean timer, boolean prepareFails ->
     int archives = 0
     int credentials = 0
     def binding = new Binding([
-        params: [NOMOR_PR: '11', PERIKSA_ULANG_PR: true], env: environment,
+        params: [NOMOR_PR: '11'], env: environment,
         currentBuild: build, scm: 'test-scm',
         disableConcurrentBuilds: { -> null }, logRotator: { Map m -> m },
         buildDiscarder: { Object value -> value }, cron: { String value -> value },

@@ -3,7 +3,7 @@
 ## Proyek yang sudah pernah dipakai
 
 Untuk runner pemeriksaan RLS dengan fixture dan ROLLBACK, baca
-[STRIDE_TESTS.md](STRIDE_TESTS.md). Modul sudah disiapkan; eksekusi database
+[STRIDE_TESTS.md](./STRIDE_TESTS.md). Modul sudah disiapkan; eksekusi database
 memerlukan persetujuan project dan credential khusus, bukan public key frontend.
 
 Jika login dan database sudah bekerja pada project yang sama, **jangan jalankan
@@ -12,7 +12,7 @@ ulang `initial_schema.sql` atau migrasi lama**. Periksa konfigurasi lokal dengan
 pemeriksaan read-only endpoint Auth. Perintah kedua tidak mendaftarkan akun,
 tidak login, dan tidak membuktikan schema/RLS sudah cocok.
 
-Jalankan [inspect_schema.sql](inspect_schema.sql) di SQL Editor untuk melihat
+Jalankan [inspect_schema.sql](./inspect_schema.sql) di SQL Editor untuk melihat
 tabel, kolom, RLS, policy, dan trigger yang sudah terpasang. File itu hanya SELECT.
 Cocokkan dengan schema sumber sebelum merencanakan migrasi; jangan menghapus
 atau menimpa tabel untuk menyamakan versi. SQL deployment belum dijalankan oleh CI.
@@ -84,9 +84,14 @@ panjang, kompatibilitas data lama, dan 14 skenario STRIDE pada PostgreSQL WASM
 lokal. Ini tidak menerapkan migrasi atau memverifikasi project remote.
 
 Mahasiswa hanya dapat membaca profil dan booking sendiri serta mengajukan booking
-berstatus pending. Admin dapat mengelola ruangan, membaca semua booking dan
-mengubah statusnya. Peran akun hanya diubah melalui SQL Editor, bukan dari browser
-atau metadata pendaftaran. Aplikasi tidak mendapat izin mengedit log audit.
+berstatus pending. Admin membaca reservasi untuk menyetujui/menolak permintaan pending,
+menambah ruangan, dan menghapus ruangan tanpa riwayat reservasi. Admin tidak bisa
+mengedit ruangan, membuat booking, membatalkan keputusan yang sudah diproses,
+membaca profil mahasiswa lain, atau membaca/mengubah log audit. Role hanya diubah
+oleh operator database melalui SQL Editor; metadata signup selalu menghasilkan student.
+
+Project lama memakai `least_privilege_migration.sql` setelah inventory; jangan
+menjalankan ulang `initial_schema.sql`. Fresh schema sudah menyertakan aturan yang sama.
 
 Database menolak jadwal yang sudah lewat, bentrok, di luar Senin-Jumat pukul
 08.00-18.00 WIB, atau tidak sesuai interval 30 menit. Booking harus selesai pada

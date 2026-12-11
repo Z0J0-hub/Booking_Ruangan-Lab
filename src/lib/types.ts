@@ -41,7 +41,6 @@ export interface Booking {
   rejection_reason?: string | null;
   created_at: string;
   updated_at: string;
-  // Joined fields
   room?: Room;
   profile?: Profile;
 }

@@ -24,7 +24,7 @@ export function LibraryDashboardPage({ onNavigate }: LibraryDashboardPageProps) 
       setLoading(true);
       let bookingQuery = supabase
         .from('bookings')
-        .select(isAdmin ? '*, room:rooms(*), profile:profiles(*)' : '*, room:rooms(*)')
+        .select('*, room:rooms(*)')
         .not('room_id', 'is', null)
         .order('start_time', { ascending: true })
         .limit(12);

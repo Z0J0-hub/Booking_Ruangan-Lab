@@ -12,7 +12,7 @@ client pengganti dan berbeda dari hasil pengujian database tersebut.
 | Kelompok | Yang diperiksa |
 |---|---|
 | E-01 | Metadata signup tidak memberi admin; student tidak bisa menaikkan role/membuat room; admin tetap dapat mengelola room/booking |
-| I-01 | Student hanya melihat profil/booking sendiri; log hanya admin; anon tidak melihat fixture |
+| I-01 | Student hanya melihat profil/booking sendiri; audit tidak dibaca role aplikasi; anon tidak melihat fixture |
 | T-01 | Tidak dapat booking sebagai pengguna lain atau menyetujui booking sendiri |
 | T-02 | Tolak overlap tersembunyi RLS, jadwal lampau, dan pembatalan tanpa alasan |
 | R-01 | Catat actor/waktu/before-after; admin aplikasi tidak dapat mengubah/menghapus log |
@@ -73,7 +73,7 @@ Salin `supabase/stride.env.example` ke `.env.stride.local`, isi secara lokal,
 lalu jalankan dari root:
 
 ```bat
-node --env-file=.env.stride.local scripts/stride/run.mjs
+node --env-file=.env.stride.local scripts/1-2-threat-modeling/run.mjs
 ```
 
 File tersebut diabaikan Git. `.env` frontend tidak otomatis dibaca runner.
@@ -86,7 +86,7 @@ Pipeline sekarang menolak permintaan database dari PR dan job selain branch
 Multibranch `development`. Gunakan folder/agent terpercaya terpisah, dengan
 credential hanya pada folder tersebut; folder PR tidak boleh mewarisinya.
 Policy kode bukan pengganti isolasi credential karena Jenkinsfile PR dapat diubah.
-Lihat [setup CI](../CI_SECURITY_PLAN.md) sebelum mengaktifkan stage. Job classic
+Lihat [setup CI](../docs/4-1-quality-gates/CI_DEVELOPMENT.md) sebelum mengaktifkan stage. Job classic
 `ilyas` tetap dapat menguji source, tetapi tidak menjalankan stage database.
 
 Credential setup dapat memiliki izin database luas dan tidak boleh diberikan
