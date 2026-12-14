@@ -58,6 +58,8 @@ export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhos
     next();
   });
   const run = (req, operation) => asUser(pool, req.userId, operation);
+  const bookingList = `SELECT b.*, row_to_json(r) AS room FROM public.bookings b
+    JOIN public.rooms r ON r.id=b.room_id ORDER BY b.start_time`;
   async function admin(db, userId) {
     const { rows } = await db.query('SELECT role FROM public.profiles WHERE id = $1', [userId]);
     if (rows[0]?.role !== 'admin') throw fail(403, 'Akses khusus administrator.');
@@ -66,27 +68,42 @@ export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhos
     const result = await run(req, (db) => db.query('SELECT * FROM public.rooms ORDER BY name'));
     res.json(result.rows);
   });
+  app.get('/api/dashboard', async (req, res) => {
+    const dashboard = await run(req, async db => {
+      const { rows: bookings } = await db.query(bookingList);
+      const { rows: rooms } = await db.query('SELECT * FROM public.rooms ORDER BY name');
+      const upcoming = bookings.filter(booking => new Date(booking.start_time) >= now()
+        && !['cancelled', 'completed'].includes(booking.status));
+      return { upcomingBookings: upcoming.slice(0, 6), rooms,
+        stats: { upcoming: upcoming.length, pending: bookings.filter(booking => booking.status === 'pending').length, rooms: rooms.length } };
+    });
+    res.json(dashboard);
+  });
   async function saveRoom(req, res) {
     const { name, location, capacity, description = '' } = req.body;
     const values = [text(name, 100), text(location, 160), capacity, text(description, 300, false)];
     if (!Number.isInteger(capacity) || capacity < 1 || capacity > 500) throw fail(400, 'Kapasitas harus 1-500.');
-    if (req.params.id && !uuid(req.params.id)) throw fail(400, 'ID ruangan tidak valid.');
     const result = await run(req, async (db) => {
       await admin(db, req.userId);
-      return req.params.id
-        ? db.query('UPDATE public.rooms SET name=$1, location=$2, capacity=$3, description=$4 WHERE id=$5 RETURNING *', [...values, req.params.id])
-        : db.query('INSERT INTO public.rooms (name,location,capacity,description) VALUES ($1,$2,$3,$4) RETURNING *', values);
+      return db.query('INSERT INTO public.rooms (name,location,capacity,description) VALUES ($1,$2,$3,$4) RETURNING *', values);
     });
     if (!result.rows[0]) throw fail(404, 'Ruangan tidak ditemukan.');
-    res.status(req.params.id ? 200 : 201).json(result.rows[0]);
+    res.status(201).json(result.rows[0]);
   }
   app.post('/api/rooms', saveRoom);
-  app.put('/api/rooms/:id', saveRoom);
+  app.delete('/api/rooms/:id', async (req, res) => {
+    if (!uuid(req.params.id)) throw fail(400, 'ID ruangan tidak valid.');
+    const result = await run(req, async db => {
+      await admin(db, req.userId);
+      const history = await db.query('SELECT 1 FROM public.bookings WHERE room_id=$1 LIMIT 1', [req.params.id]);
+      if (history.rows.length) throw fail(409, 'Ruangan memiliki riwayat reservasi dan tidak dapat dihapus.');
+      return db.query('DELETE FROM public.rooms WHERE id=$1 RETURNING id', [req.params.id]);
+    });
+    if (!result.rows[0]) throw fail(404, 'Ruangan tidak dihapus. Periksa akses dan muat ulang daftar.');
+    res.json(result.rows[0]);
+  });
   app.get('/api/bookings', async (req, res) => {
-    const result = await run(req, (db) => db.query(`SELECT b.*, row_to_json(r) AS room,
-      json_build_object('full_name', p.full_name) AS profile FROM public.bookings b
-      JOIN public.rooms r ON r.id=b.room_id JOIN public.profiles p ON p.id=b.user_id
-      ORDER BY b.start_time`));
+    const result = await run(req, (db) => db.query(bookingList));
     res.json(result.rows);
   });
   app.post('/api/bookings', async (req, res) => {
@@ -94,23 +111,29 @@ export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhos
     if (!uuid(room_id) || typeof start_time !== 'string' || typeof end_time !== 'string'
         || !isValidSchedule(new Date(start_time), new Date(end_time), now())) throw fail(400, 'Jadwal atau ruangan tidak valid.');
     const description = text(purpose, 300);
-    const result = await run(req, (db) => db.query(`INSERT INTO public.bookings
-      (user_id,room_id,start_time,end_time,purpose,status) VALUES ($1,$2,$3,$4,$5,'pending') RETURNING *`,
-    [req.userId, room_id, start_time, end_time, description]));
+    const result = await run(req, async db => {
+      const profile = await db.query('SELECT role FROM public.profiles WHERE id=$1', [req.userId]);
+      if (profile.rows[0]?.role !== 'student') throw fail(403, 'Hanya mahasiswa yang dapat mengajukan reservasi.');
+      return db.query(`INSERT INTO public.bookings
+        (user_id,room_id,start_time,end_time,purpose,status) VALUES ($1,$2,$3,$4,$5,'pending') RETURNING *`,
+      [req.userId, room_id, start_time, end_time, description]);
+    });
     res.status(201).json(result.rows[0]);
   });
   app.patch('/api/bookings/:id', async (req, res) => {
     if (!uuid(req.params.id)) throw fail(400, 'ID reservasi tidak valid.');
     const { action, reason } = req.body;
-    if (!['approve', 'reject', 'cancel'].includes(action)) throw fail(400, 'Tindakan tidak valid.');
+    if (!['approve', 'reject'].includes(action)) throw fail(400, 'Tindakan tidak valid.');
     const explanation = action === 'approve' ? null : text(reason, 300);
-    if (action === 'cancel' && explanation.startsWith('Ditolak:')) throw fail(400, 'Alasan pembatalan tidak boleh diawali Ditolak:.');
     const booking = await run(req, async (db) => {
       await admin(db, req.userId);
+      const visible = await db.query('SELECT status FROM public.bookings WHERE id=$1', [req.params.id]);
+      if (!visible.rows[0]) throw fail(404, 'Reservasi tidak ditemukan.');
+      if (visible.rows[0].status !== 'pending') throw fail(409, 'Status reservasi telah berubah atau tindakan tidak diizinkan.');
       const { rows } = await db.query('SELECT * FROM public.bookings WHERE id=$1 FOR UPDATE', [req.params.id]);
       const current = rows[0];
-      if (!current) throw fail(404, 'Reservasi tidak ditemukan.');
-      if (action === 'cancel' ? current.status !== 'approved' || new Date(current.start_time) <= now() : current.status !== 'pending') {
+      if (!current) throw fail(409, 'Status reservasi telah berubah atau tindakan tidak diizinkan.');
+      if (current.status !== 'pending') {
         throw fail(409, 'Status reservasi telah berubah atau tindakan tidak diizinkan.');
       }
       const result = await db.query('UPDATE public.bookings SET status=$1, cancellation_reason=$2 WHERE id=$3 RETURNING *',

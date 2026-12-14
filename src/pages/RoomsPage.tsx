@@ -1,7 +1,6 @@
 import { BoundedInput, BoundedTextarea } from '@/components/BoundedField';
 import { reservations } from '@/features/reservations';
-import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuthStore } from '@/features/auth';
 import type { Booking, Room } from '@/lib/types';
 import { RoomBookingModal } from '@/components/RoomBookingModal';
@@ -20,22 +19,21 @@ export function RoomsPage() {
   const [error, setError] = useState('');
   const isAdmin = user?.role === 'admin';
 
-  useEffect(() => {
-    void fetchRooms();
-  }, []);
-
-  const fetchRooms = async () => {
+  const fetchRooms = useCallback(async () => {
     setLoading(true);
-    const [roomResult, bookingResult] = await Promise.all([
-      supabase.from('rooms').select('*').order('name'),
-      supabase.from('bookings').select('*').not('room_id', 'is', null).neq('status', 'cancelled').order('start_time'),
-    ]);
-    if (roomResult.error || bookingResult.error) setError(roomResult.error?.message || bookingResult.error?.message || 'Data gagal dimuat.');
-    else setError('');
-    setRooms((roomResult.data as Room[] | null) || []);
-    setBookings((bookingResult.data as Booking[] | null) || []);
-    setLoading(false);
-  };
+    try {
+      if (!user) throw new Error('Silakan masuk kembali.');
+      const [roomData, bookingData] = await Promise.all([reservations.rooms(), reservations.list(user)]);
+      setRooms(roomData);
+      setBookings(bookingData.filter(booking => booking.status !== 'cancelled'));
+      setError('');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Data gagal dimuat.');
+      setRooms([]); setBookings([]);
+    } finally { setLoading(false); }
+  }, [user]);
+
+  useEffect(() => { void fetchRooms(); }, [fetchRooms]);
 
   const saveRoom = async (roomData: Pick<Room, 'name' | 'location' | 'capacity' | 'description'>) => {
     if (!user) return 'Silakan masuk kembali.';

@@ -2,6 +2,21 @@
 
 Ringkasan gabungan laporan CI/DAST, audit legacy, checklist demo, dan status rubrik. Angka historis tidak dianggap hasil pengujian terbaru.
 
+Pembaruan 14 Desember 2026: backend Express masuk ke Compose lokal dan alur
+dashboard/ruangan/reservasi melalui gateway `/api`; login/profil sesi tetap
+Supabase. Build, lint, typecheck, 61 tes aplikasi, 7 tes API/PGlite, serta 57
+pemeriksaan konfigurasi lulus. Gate startup lokal kini memindai kedua image.
+Image backend aktif memakai `backend/Dockerfile.distroless` yang dipin digest
+sesuai pilihan pengguna; hasil distroless historis di bawah bukan scan build baru. Docker/cloud belum diuji;
+firewall egress backend belum dibuat. Detail di [rencana versi 1.3](./docs/3-3-network-cloud/STATUS_DAN_RENCANA.md).
+
+Pembersihan Docker Desktop berikutnya menyisakan tiga image terpilih: frontend
+31,5 MB, backend Distroless 222 MB, dan helper nftables 26,7 MB. Frontend/helper
+lolos scan; backend memiliki 0 HIGH/CRITICAL tetapi gate tetap **blocked** untuk
+tiga temuan UNKNOWN libc6. Konfigurasi infra 178 pemeriksaan/0 temuan, dan
+47 tes policy terkait lulus. Tiga container baru berstatus Created, belum
+menjadi bukti runtime. Inventaris serta scan ada di `reports/image-cleanup/`.
+
 | Bagian | Bukti/status | Batas berikutnya |
 |---|---|---|
 | Arsitektur dan threat model | ARCHITECTURE.md dan STRIDE_MATRIX.md | Verifikasi kontrol cloud dan format penilaian |
@@ -12,6 +27,7 @@ Ringkasan gabungan laporan CI/DAST, audit legacy, checklist demo, dan status rub
 | Database | 14 skenario SQL lolos manual pada project tes terpisah dengan rollback | Bukan bukti project utama sama; CI tidak menerapkan migrasi |
 | DAST | Baseline pasif pernah diuji pada snapshot lokal | Tidak ada DAST pada alur PR sekarang; bukan authenticated/API scan |
 | Operasi | Collector, health probe, SOP dan drill rollback lokal | Belum SIEM eksternal/notifikasi operator/produksi |
+| Network policy | Daftar izin dan nftables per namespace diterapkan lokal; akses container ke Jenkins serta DNS runtime diblokir; startup menunggu policy | [Status dan bukti](./docs/3-3-network-cloud/STATUS_DAN_RENCANA.md#10-implementasi-network-policy-versi-12); aktivasi job Jenkins live, firewall host, cloud, dan uji browser remote masih terpisah |
 | Paper | PAPER_DRAFT.md tersedia | Belum final atau bukti pengumpulan |
 
 ## Bukti historis penting

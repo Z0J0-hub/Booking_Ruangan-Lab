@@ -3,17 +3,33 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Profile } from '@/lib/types';
 import type { AuthService } from '../types';
 
+async function withinStartupTimeout<T>(request: PromiseLike<T>, task: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve(request),
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error(`${task} terlalu lama. Periksa koneksi internet lalu muat ulang halaman.`)), 10_000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function createAuthService(client: SupabaseClient): AuthService {
   return {
     async getSession() {
-      const { data, error } = await client.auth.getSession();
+      const { data, error } = await withinStartupTimeout(client.auth.getSession(), 'Memulihkan sesi login');
       if (error) throw error;
       return data.session;
     },
 
     async getProfile(userId) {
       for (let attempt = 0; attempt < 2; attempt++) {
-        const { data, error } = await client.from('profiles').select('*').eq('id', userId).maybeSingle();
+        const { data, error } = await withinStartupTimeout(
+          client.from('profiles').select('*').eq('id', userId).maybeSingle(), 'Mengambil profil',
+        );
         if (error) throw error;
         if (data) return data as Profile;
         if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 1000));

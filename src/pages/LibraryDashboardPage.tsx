@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { reservations } from '@/features/reservations';
 import { useAuthStore } from '@/features/auth';
 import type { Booking, Room } from '@/lib/types';
 import { ArrowRight, CalendarDays, Clock3, DoorOpen, MapPin } from 'lucide-react';
@@ -13,6 +13,7 @@ export function LibraryDashboardPage({ onNavigate }: LibraryDashboardPageProps) 
   const { user } = useAuthStore();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
+  const [stats, setStats] = useState({ upcoming: 0, pending: 0, rooms: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const isAdmin = user?.role === 'admin';
@@ -22,31 +23,22 @@ export function LibraryDashboardPage({ onNavigate }: LibraryDashboardPageProps) 
     const fetchDashboard = async () => {
       if (!userId) return;
       setLoading(true);
-      let bookingQuery = supabase
-        .from('bookings')
-        .select('*, room:rooms(*)')
-        .not('room_id', 'is', null)
-        .order('start_time', { ascending: true })
-        .limit(12);
-      if (!isAdmin) bookingQuery = bookingQuery.eq('user_id', userId);
-
-      const [bookingResult, roomResult] = await Promise.all([
-        bookingQuery,
-        supabase.from('rooms').select('*').order('name'),
-      ]);
-      setError(bookingResult.error?.message || roomResult.error?.message || '');
-      setBookings((bookingResult.data as unknown as Booking[] | null) || []);
-      setRooms((roomResult.data as Room[] | null) || []);
-      setLoading(false);
+      try {
+        const dashboard = await reservations.dashboard();
+        setBookings(dashboard.upcomingBookings);
+        setRooms(dashboard.rooms);
+        setStats(dashboard.stats);
+        setError('');
+      } catch (error) {
+        setError(error instanceof Error ? error.message : 'Dashboard gagal dimuat.');
+        setBookings([]); setRooms([]); setStats({ upcoming: 0, pending: 0, rooms: 0 });
+      } finally { setLoading(false); }
     };
 
     void fetchDashboard();
   }, [isAdmin, userId]);
 
-  const upcomingBookings = bookings.filter((booking) =>
-    parseISO(booking.start_time) >= new Date() && booking.status !== 'cancelled' && booking.status !== 'completed'
-  );
-  const pendingBookings = bookings.filter((booking) => booking.status === 'pending');
+  const upcomingBookings = bookings;
 
   return (
     <div className="mx-auto max-w-7xl space-y-8">
@@ -67,17 +59,17 @@ export function LibraryDashboardPage({ onNavigate }: LibraryDashboardPageProps) 
       <section className="grid gap-6 border-b border-slate-200 pb-7 sm:grid-cols-3">
         <button onClick={() => onNavigate('bookings')} className="text-left group">
           <span className="flex h-9 w-9 items-center justify-center bg-teal-50 text-teal-900"><CalendarDays className="h-5 w-5" /></span>
-          <span className="mt-3 block text-3xl font-semibold text-slate-900">{loading ? '—' : upcomingBookings.length}</span>
+          <span className="mt-3 block text-3xl font-semibold text-slate-900">{loading ? '—' : stats.upcoming}</span>
           <span className="mt-1 flex items-center gap-1 text-sm text-slate-600">{isAdmin ? 'Sesi mendatang' : 'Booking mendatang'}<ArrowRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" /></span>
         </button>
         <button onClick={() => onNavigate('bookings')} className="text-left group">
           <span className="flex h-9 w-9 items-center justify-center bg-amber-50 text-amber-900"><Clock3 className="h-5 w-5" /></span>
-          <span className="mt-3 block text-3xl font-semibold text-slate-900">{loading ? '—' : isAdmin ? pendingBookings.length : '—'}</span>
+          <span className="mt-3 block text-3xl font-semibold text-slate-900">{loading ? '—' : isAdmin ? stats.pending : '—'}</span>
           <span className="mt-1 flex items-center gap-1 text-sm text-slate-600">{isAdmin ? 'Menunggu persetujuan' : 'Status permintaan'}<ArrowRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" /></span>
         </button>
         <button onClick={() => onNavigate('rooms')} className="text-left group">
           <span className="flex h-9 w-9 items-center justify-center bg-sky-50 text-sky-900"><DoorOpen className="h-5 w-5" /></span>
-          <span className="mt-3 block text-3xl font-semibold text-slate-900">{loading ? '—' : rooms.length}</span>
+          <span className="mt-3 block text-3xl font-semibold text-slate-900">{loading ? '—' : stats.rooms}</span>
           <span className="mt-1 flex items-center gap-1 text-sm text-slate-600">Ruangan tersedia untuk dipilih<ArrowRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" /></span>
         </button>
       </section>

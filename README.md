@@ -1,12 +1,12 @@
 # Reservasi Ruangan
 
-React, TypeScript, Vite, dan Supabase Auth/PostgreSQL. Frontend masih mengakses Supabase langsung. Backend Express/PostgreSQL tersedia tetapi belum menjadi jalur reservasi frontend.
+React, TypeScript, Vite, Express, dan Supabase Auth/PostgreSQL. Login dan profil sesi menggunakan Supabase; data dashboard, ruangan, dan reservasi melewati API Express, yang membaca/menulis PostgreSQL Supabase dengan identitas pengguna dan RLS.
 
 ## Menjalankan lokal
 
 Prasyarat Node.js 24 dan npm. Jalankan `npm.cmd ci`. Gunakan satu `.env` di root; jika belum ada, salin `.env.example` dan isi konfigurasi lokal. Jangan menimpa konfigurasi yang sudah bekerja.
 
-Jalankan `npm.cmd run supabase:check`, lalu `npm.cmd run dev`. Alamat mengikuti output Vite. Variabel VITE_* hanya boleh berisi konfigurasi publik, bukan service-role key, password, atau secret database.
+Jalankan `npm.cmd run supabase:check`. Untuk pengembangan tanpa Docker, jalankan API dengan `npm.cmd --prefix backend start` dan `PORT=3001` pada environment proses API, lalu `npm.cmd run dev` pada terminal lain. Vite meneruskan `/api` ke `127.0.0.1:3001`. Variabel VITE_* hanya boleh berisi konfigurasi publik, bukan service-role key, password, atau secret database.
 
 ## Validasi
 
@@ -14,6 +14,13 @@ Jalankan `npm.cmd run supabase:check`, lalu `npm.cmd run dev`. Alamat mengikuti 
 - `npm.cmd run test:app`: auth, reservasi, validasi, dan SQL lokal.
 - `npm.cmd run test:ci`: modul pipeline.
 - `npm.cmd run build`: build frontend.
+- `npm.cmd run ci:network-policy`: validasi daftar izin jaringan dan startup yang menunggu policy.
+
+Container sekarang menunggu network policy sebelum menjalankan Nginx. Untuk build, scan, dan menjalankan lokal gunakan `npm.cmd run docker:up`. Setelah image yang benar tersedia, `npm.cmd run network:policy:setup` menyiapkan helper dan `npm.cmd run network:policy:up` menerapkan ulang policy lokal; `npm.cmd run network:policy:verify` memeriksa aturan aktif dan isolasi Jenkins. Setelah restart Docker/container, jalankan kembali `network:policy:up`; `docker compose up` saja tidak melepaskan startup guard. Detail ada di [status network security](./docs/3-3-network-cloud/STATUS_DAN_RENCANA.md#10-implementasi-network-policy-versi-12).
+
+`docker-compose.yml` menyediakan tiga service lokal: gateway, frontend, dan backend. Gateway meneruskan halaman/asset ke frontend dan `/api/` ke backend, termasuk Bearer token Supabase. Isi `DATABASE_URL`, `SUPABASE_URL`, dan `SUPABASE_ANON_KEY` di `.env` sebelum startup. `npm.cmd run docker:up` membangun dan memindai image frontend serta backend, lalu controller menjalankan ketiga service dan memasang policy gateway/frontend. Alamat aplikasi tetap `http://localhost:8081`; health API melalui `/api/health`. Backend juga tersedia pada loopback `http://localhost:3001` untuk pengembangan.
+
+Backend memakai `backend/Dockerfile.distroless` dengan base image yang dipin digest dan user `65532:65532`. Bridge `backend` dibagikan hanya dengan gateway; root filesystem read-only, capabilities dihapus, serta resource/log dibatasi. Policy gateway mengizinkan hanya frontend TCP `8080` dan IP backend TCP `3000` bila backend tersedia. Egress backend masih berupa akses keluar normal untuk Supabase Auth/PostgreSQL dan belum mempunyai firewall default deny; klaim isolasi Jenkins/host/LAN belum mencakup backend. Staging/produksi belum menyediakan API; `/api` gagal tanpa backend dan tidak kembali ke Data API langsung. Rincian dan batas cakupan ada di [backend/README.md](./backend/README.md#docker).
 
 Tes lokal tidak membuktikan login, RLS, dan database remote sudah benar. CI tidak menerapkan migrasi otomatis.
 
@@ -21,9 +28,13 @@ Tes lokal tidak membuktikan login, RLS, dan database remote sudah benar. CI tida
 
 | Dokumen | Isi |
 |---|---|
+| [SERAH_TERIMA_2026-12-14.md](./docs/SERAH_TERIMA_2026-12-14.md) | Laporan untuk chat berikutnya: keputusan pengguna, image/container terakhir, blocker, bukti, dan urutan lanjutan |
+| [DESAIN_DAN_KETENTUAN.md](./docs/3-3-network-cloud/DESAIN_DAN_KETENTUAN.md) | Desain frontend/gateway/backend/helper, prasyarat, batas firewall, gate, TLS, dan ketentuan implementasi |
+| [AGENTS.md](./AGENTS.md) | Urutan baca dan panduan kerja agen agar keputusan serta perubahan lokal terjaga |
 | [CI_DEVELOPMENT.md](./docs/4-1-quality-gates/CI_DEVELOPMENT.md) | Alur Jenkins, parameter, gate, credentials, dan artifact |
 | [RINGKASAN_SCAN.md](./docs/3-1-container-image/RINGKASAN_SCAN.md) | Total scan image dan hasil minimalisasi |
 | [RUBRIK_STATUS.md](./RUBRIK_STATUS.md) | Status pekerjaan dan bukti pengujian ringkas |
+| [STATUS_DAN_RENCANA.md](./docs/3-3-network-cloud/STATUS_DAN_RENCANA.md) | Status least privilege/segmentation dan acuan lanjutan network policy, firewall, serta pengayaan jaringan |
 | [ARCHITECTURE.md](./docs/1-1-application-design/ARCHITECTURE.md) | Arsitektur dan batas kepercayaan |
 | [STRIDE_MATRIX.md](./docs/1-2-threat-modeling/STRIDE_MATRIX.md) | Ancaman, mitigasi, dan batas verifikasi |
 | [OPERATIONS.md](./docs/5-3-incident-response/OPERATIONS.md) | Operasi lokal, monitoring, rollback, dan SOP |

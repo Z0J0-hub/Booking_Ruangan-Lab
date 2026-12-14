@@ -22,6 +22,7 @@ async function fixture(t) {
   for (const id of [student, other, admin]) await db.query('INSERT INTO auth.users(id,email) VALUES ($1,$2)', [id, `${id}@example.invalid`]);
   await db.query("UPDATE public.profiles SET role='admin' WHERE id=$1", [admin]);
   await db.query("INSERT INTO public.rooms(id,name,location,capacity) VALUES ($1,'Study','Floor 1',4)", [room]);
+  await db.exec(await readFile(new URL('../../supabase/least_privilege_migration.sql', import.meta.url), 'utf8'));
   const query = (sql, values) => db.query(sql, values);
   const pool = { query, connect: async () => ({ query, release() {} }) };
   const app = createApp({ pool, verifyToken: async (token) => [student, other, admin].includes(token) ? { id: token } : null,
@@ -58,10 +59,13 @@ test('PostgreSQL API enforces authentication, ownership, conflicts, admin transi
   assert.equal((await request(path, student, 'PATCH', { action: 'approve' })).status, 403);
   assert.equal((await request(path, admin, 'PATCH', { action: 'approve' })).body.status, 'approved');
   assert.equal((await request(path, admin, 'PATCH', { action: 'approve' })).status, 409);
-  assert.equal((await request(path, admin, 'PATCH', { action: 'cancel', reason: 'Maintenance' })).body.status, 'cancelled');
-  assert.equal((await request('/api/bookings', other, 'POST', input)).status, 201);
+  assert.equal((await request(path, admin, 'PATCH', { action: 'cancel', reason: 'Maintenance' })).status, 400);
+  assert.equal((await request('/api/bookings', other, 'POST', input)).status, 409);
+  const second = await request('/api/bookings', other, 'POST', { ...input, start_time: '2030-01-07T04:00:00Z', end_time: '2030-01-07T05:00:00Z' });
+  assert.equal(second.status, 201);
+  assert.equal((await request(`/api/bookings/${second.body.id}`, admin, 'PATCH', { action: 'reject', reason: 'Maintenance' })).body.cancellation_reason, 'Ditolak: Maintenance');
   const audits = await db.query('SELECT user_id FROM public.audit_logs ORDER BY created_at');
-  assert.deepEqual(audits.rows.map((row) => row.user_id), [student, admin, admin, other]);
+  assert.deepEqual(audits.rows.map((row) => row.user_id), [student, admin, other, admin]);
   assert.equal((await db.query('SELECT current_user AS role')).rows[0].role, 'postgres');
 });
 
@@ -74,7 +78,27 @@ test('API rejects invalid schedules and room writes by students; supports admin 
   assert.equal((await request('/api/rooms', student, 'POST', newRoom)).status, 403);
   const saved = await request('/api/rooms', admin, 'POST', newRoom);
   assert.equal(saved.status, 201);
-  assert.equal((await request(`/api/rooms/${saved.body.id}`, admin, 'PUT', { ...newRoom, capacity: 6 })).body.capacity, 6);
+  assert.equal((await request(`/api/rooms/${saved.body.id}`, admin, 'PUT', { ...newRoom, capacity: 6 })).status, 404);
+  assert.equal((await request(`/api/rooms/${saved.body.id}`, student, 'DELETE')).status, 403);
+  assert.equal((await request(`/api/rooms/${saved.body.id}`, admin, 'DELETE')).status, 200);
+  assert.equal((await request(`/api/rooms/${saved.body.id}`, admin, 'DELETE')).status, 404);
+  const valid = { ...input, end_time: '2030-01-07T03:00:00Z' };
+  assert.equal((await request('/api/bookings', admin, 'POST', valid)).status, 403);
+  assert.equal((await request('/api/bookings', student, 'POST', valid)).status, 201);
+  assert.equal((await request(`/api/rooms/${room}`, admin, 'DELETE')).status, 409);
+});
+
+test('dashboard statistics are computed on the backend and respect each user RLS identity', async t => {
+  const { request } = await fixture(t);
+  const input = { room_id: room, start_time: '2030-01-07T02:00:00Z', end_time: '2030-01-07T03:00:00Z', purpose: 'Study' };
+  assert.equal((await request('/api/bookings', student, 'POST', input)).status, 201);
+  assert.equal((await request('/api/dashboard')).status, 401);
+  const mine = await request('/api/dashboard', student);
+  assert.deepEqual(mine.body.stats, { upcoming: 1, pending: 1, rooms: 1 });
+  assert.equal(mine.body.upcomingBookings[0].user_id, student);
+  assert.equal((await request('/api/dashboard', other)).body.stats.upcoming, 0);
+  assert.equal((await request('/api/dashboard', admin)).body.stats.pending, 1);
+  assert.equal((await request('/api/bookings', admin)).body.length, 1);
 });
 
 test('health and authentication fail closed when dependencies are unavailable', async (t) => {

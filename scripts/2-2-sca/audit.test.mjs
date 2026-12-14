@@ -58,11 +58,20 @@ test('network error and malformed output are errors, not clean audits; summaries
   assert.deepEqual(saved.results.map((item) => item.status), ['error', 'error']);
 });
 
-test('Supabase audits only frontend and removes stale MySQL backend reports', (t) => {
+test('the default audit covers the active Express backend as well as the frontend', (t) => {
+  const root = workspace(t);
+  const visited = [];
+  const result = runAudits({ root, runner(cwd) { visited.push(cwd); return cwd === root ? response() : response({ high: 1 }); } });
+  assert.deepEqual(visited, [root, path.join(root, 'backend')]);
+  assert.equal(result.exitCode, 1);
+  assert.equal(result.results[1].target, 'backend');
+});
+
+test('an explicit frontend-only audit removes stale excluded backend reports', (t) => {
   const root = workspace(t);
   runAudits({ root, projects: ['frontend', 'backend'], runner: () => response() });
   const visited = [];
-  const result = runAudits({ root, runner(cwd) { visited.push(cwd); return response(); } });
+  const result = runAudits({ root, projects: ['frontend'], runner(cwd) { visited.push(cwd); return response(); } });
   assert.deepEqual(visited, [root]);
   assert.equal(result.exitCode, 0);
   assert.throws(() => readFileSync(path.join(root, 'reports/audit/backend.txt')), { code: 'ENOENT' });

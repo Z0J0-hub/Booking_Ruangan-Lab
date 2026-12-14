@@ -11,16 +11,11 @@ const pending = { id: 'booking-fixture', status: 'pending', start_time: '2030-01
 
 function database(result = { data: { id: pending.id }, error: null }) {
   const calls = [];
-  const chain = {
-    update(values) { calls.push(['update', values]); return this; },
-    delete() { calls.push(['delete']); return this; },
-    insert(values) { calls.push(['insert', values]); return this; },
-    eq(key, value) { calls.push(['eq', key, value]); return this; },
-    select(value) { calls.push(['select', value]); return this; },
-    maybeSingle() { return Promise.resolve(result); },
-    then(resolve, reject) { return Promise.resolve(result).then(resolve, reject); },
-  };
-  return { calls, client: { from: (table) => { calls.push(['from', table]); return chain; } } };
+  return { calls, client: async (path, options = {}) => {
+    calls.push({ path, ...options });
+    if (result.error) throw new Error(result.error.code === '23514' ? 'Ruangan memiliki riwayat reservasi dan tidak dapat dihapus.' : result.error.message);
+    return result.data;
+  } };
 }
 
 test('admins can approve and reject pending reservations before, at, and after their scheduled time', () => {
@@ -85,11 +80,10 @@ test('oversized reservations and unauthorized room edits never reach the databas
   assert.deepEqual(db.calls, []);
 });
 
-test('decisions compare existing status and never report success for zero affected rows', async () => {
+test('decisions send an action to the backend and never report success for a missing response', async () => {
   const db = database({ data: null, error: null });
   await assert.rejects(createReservationService(db.client).decide(admin, pending, 'reject', 'Tidak tersedia'), /tidak berubah/);
-  assert.ok(db.calls.some(([method, field, value]) => method === 'eq' && field === 'status' && value === 'pending'));
-  assert.deepEqual(db.calls.find(([method]) => method === 'update')[1], { status: 'cancelled', cancellation_reason: 'Ditolak: Tidak tersedia' });
+  assert.deepEqual(db.calls, [{ path: '/api/bookings/booking-fixture', method: 'PATCH', body: { action: 'reject', reason: 'Tidak tersedia' } }]);
 });
 
 test('room deletion requires admin, preserves history errors, and rejects stale deletion', async () => {
@@ -99,7 +93,7 @@ test('room deletion requires admin, preserves history errors, and rejects stale 
   await assert.rejects(createReservationService(db.client).create(admin, {}), /mahasiswa/);
   assert.deepEqual(db.calls, []);
   await createReservationService(db.client).deleteRoom(admin, 'unused-room');
-  assert.ok(db.calls.some(([method, field, value]) => method === 'eq' && field === 'id' && value === 'unused-room'));
+  assert.deepEqual(db.calls, [{ path: '/api/rooms/unused-room', method: 'DELETE' }]);
   await assert.rejects(createReservationService(database({ data: null, error: { code: '23514' } }).client).deleteRoom(admin, 'used-room'), /riwayat/);
   await assert.rejects(createReservationService(database({ data: null, error: null }).client).deleteRoom(admin, 'missing-room'), /tidak dihapus/);
 });
@@ -110,9 +104,7 @@ test('approval of a past pending reservation persists and returns the saved reco
   const db = database({ data: saved, error: null });
   const result = await createReservationService(db.client).decide(admin, booking, 'approve');
   assert.deepEqual(result, { ...booking, ...saved });
-  assert.deepEqual(db.calls.find(([method]) => method === 'update')[1], { status: 'approved', cancellation_reason: null });
-  assert.ok(db.calls.some(([method, field, value]) => method === 'eq' && field === 'id' && value === booking.id));
-  assert.ok(db.calls.some(([method, field, value]) => method === 'eq' && field === 'status' && value === 'pending'));
+  assert.deepEqual(db.calls, [{ path: `/api/bookings/${booking.id}`, method: 'PATCH', body: { action: 'approve' } }]);
 });
 
 test('students and already processed reservations cannot submit either admin decision', async () => {
@@ -248,18 +240,11 @@ test('late list and decision responses cannot restore data after leaving the res
 
 test('overlapping submissions are blocked and the guard clears after a failed request', async () => {
   let finish;
-  const unresolved = new Promise((resolve) => { finish = resolve; });
-  const db = database();
-  const original = db.client.from;
-  db.client.from = (...args) => {
-    const chain = original(...args);
-    chain.maybeSingle = () => unresolved;
-    return chain;
-  };
-  const service = createReservationService(db.client);
+  const unresolved = new Promise((_resolve, reject) => { finish = reject; });
+  const service = createReservationService(() => unresolved);
   const first = service.decide(admin, pending, 'reject', 'Alasan pertama');
   await assert.rejects(service.decide(admin, pending, 'reject', 'Alasan kedua'), /sedang diproses/);
-  finish({ data: null, error: new Error('Database tidak tersedia') });
+  finish(new Error('Database tidak tersedia'));
   await assert.rejects(first, /Database tidak tersedia/);
   await assert.rejects(service.decide(admin, pending, 'reject', 'Coba lagi'), /Database tidak tersedia/);
 });

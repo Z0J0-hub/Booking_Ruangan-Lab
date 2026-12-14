@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
 import { hardeningRules } from '../3-2-iac-hardening/policy.mjs';
-import { networkRules } from '../3-3-network-cloud/policy.mjs';
+import { networkRules, deploymentRules } from '../3-3-network-cloud/policy.mjs';
+import { inspectNetworkPolicy } from '../3-3-network-cloud/network-contract.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const binary = path.join(root, '.tools', 'trivy', '0.76.2', 'trivy.exe');
@@ -52,7 +53,7 @@ export function runInfra(mode = 'config', { sourceRoot = root, imageArchive = pr
     mode,
     checks: 0,
     findings: [],
-    scope: mode === 'config' ? 'Active frontend Dockerfile and Compose project policy; not full CIS compliance' : 'Exact exported application image archive; HIGH/CRITICAL gate',
+    scope: mode === 'config' ? 'Active frontend/backend Dockerfiles and Compose project policy; not full CIS compliance' : 'Exact exported application image archive; HIGH/CRITICAL/UNKNOWN gate',
     sourceDigest: process.env.CI_SOURCE_DIGEST || null,
     buildUrl: process.env.BUILD_URL || null,
   };
@@ -68,11 +69,24 @@ export function runInfra(mode = 'config', { sourceRoot = root, imageArchive = pr
       const input = path.join(scratch, 'source');
       mkdirSync(input);
       copyFileSync(path.join(sourceRoot, 'frontend', 'Dockerfile'), path.join(input, 'Dockerfile'));
+      mkdirSync(path.join(input, 'backend'));
+      copyFileSync(path.join(sourceRoot, 'backend', 'Dockerfile.distroless'), path.join(input, 'backend', 'Dockerfile'));
       args = ['config', '--skip-check-update', '--include-non-failures', '--misconfig-scanners', 'dockerfile', input];
+      const documents = {};
       for (const name of ['docker-compose.yml', 'docker-compose.staging.yml', 'docker-compose.prod.yml']) {
-        const policy = composeFindings(readFileSync(path.join(sourceRoot, name), 'utf8'), name);
+        const text = readFileSync(path.join(sourceRoot, name), 'utf8');
+        documents[name] = parse(text);
+        const policy = composeFindings(text, name);
         report.checks += policy.checks;
         report.findings.push(...policy.findings);
+      }
+      for (const [rule, passed] of Object.entries(deploymentRules(documents))) {
+        report.checks++;
+        if (!passed) report.findings.push({ file: 'docker-compose*.yml', rule, severity: 'HIGH' });
+      }
+      for (const check of inspectNetworkPolicy(sourceRoot)) {
+        report.checks++;
+        if (!check.passed) report.findings.push({ file: 'network-policy', rule: check.name, severity: 'HIGH' });
       }
       const ignore = readFileSync(path.join(sourceRoot, '.dockerignore'), 'utf8').split(/\r?\n/);
       for (const required of ['.git', '.env', '.env.*', '*.local.json', '.runtime']) {
@@ -117,7 +131,7 @@ export function runInfra(mode = 'config', { sourceRoot = root, imageArchive = pr
   }
   console.log(`Infrastructure ${mode}: ${report.status}; checks=${report.checks}; findings=${report.findings.length}; exit=${report.exitCode}. Reports: ${path.relative(root, directory)}`);
   if (mode === 'config') {
-    console.log('Cakupan: Dockerfile frontend + hardening dan jaringan pada tiga Compose. Cloud live/CIS penuh: belum diverifikasi.');
+    console.log('Cakupan: Dockerfile frontend/backend + hardening dan jaringan pada tiga Compose. Cloud live/CIS penuh: belum diverifikasi.');
     for (const finding of report.findings.slice(0, 20)) {
       console.log(`${finding.severity}: ${finding.file || '-'} | ${finding.rule}`);
     }

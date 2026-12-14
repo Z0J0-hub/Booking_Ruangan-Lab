@@ -44,12 +44,12 @@ function inspectResult(result) {
 }
 
 // One interface owns both audits, reporting, and the final gate decision.
-export function runAudits({ root = projectRoot, runner = executeAudit, projects = ['frontend'] } = {}) {
+export function runAudits({ root = projectRoot, runner = executeAudit, projects = ['frontend', 'backend'] } = {}) {
   const reportDir = path.join(root, 'reports', 'audit');
   mkdirSync(reportDir, { recursive: true });
   const results = [];
 
-  // Backend MySQL is inactive on the Supabase architecture; do not publish old reports.
+  // Explicit subset audits must not retain reports for an excluded target.
   if (!projects.includes('backend')) rmSync(path.join(reportDir, 'backend.txt'), { force: true });
 
   for (const target of projects) {

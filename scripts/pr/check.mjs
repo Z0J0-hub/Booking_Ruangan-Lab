@@ -86,7 +86,7 @@ export async function executeCheck(command) {
   if (command === 'sast') result = await runSast({ root: state.source });
   if (command === 'build') result = runPrBuild({ source: state.source, files: state.files, provenance });
   if (command === 'image') {
-    result = runPrImage({ source: state.source, provenance });
+    result = await runPrImage({ source: state.source, provenance });
   }
   if (command === 'stride') result = await runStride({ env: { ...process.env, GIT_COMMIT: state.merge }, reportDir: path.join(state.source, 'reports', 'stride') });
   if (command === 'audit' || command === 'sast') {

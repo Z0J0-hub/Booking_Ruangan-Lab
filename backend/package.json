@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node --watch server.mjs",
     "start": "node server.mjs",
-    "build": "node --check server.mjs && node --check app.mjs && node --check booking-policy.mjs",
+    "build": "node --check server.mjs && node --check app.mjs && node --check booking-policy.mjs && node --check start-policy.mjs",
     "test": "node --test"
   },
   "dependencies": {

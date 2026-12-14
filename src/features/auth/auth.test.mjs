@@ -7,6 +7,35 @@ const session = (id) => ({ user: { id } });
 const profile = (id) => ({ id, full_name: id, role: 'student' });
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+test('startup leaves loading and exposes an error when session restoration never responds', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const service = createAuthService({ auth: { getSession: () => new Promise(() => {}) } });
+  const store = createAuthStore(fixture({ getSession: service.getSession }));
+  const cleanup = store.getState().initialize();
+  t.after(cleanup);
+  assert.equal(store.getState().initialized, false);
+  t.mock.timers.tick(10_000);
+  // Let the timeout propagate through the service and initialization promises.
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+  assert.equal(store.getState().initialized, true);
+  assert.equal(store.getState().user, null);
+  assert.match(store.getState().sessionError, /Memulihkan sesi login terlalu lama/);
+});
+
+test('startup exposes a profile timeout without granting access to a session without a profile', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const service = createAuthService({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => new Promise(() => {}) }) }) }) });
+  const store = createAuthStore(fixture({ getSession: async () => session('a'), getProfile: service.getProfile }));
+  const cleanup = store.getState().initialize();
+  t.after(cleanup);
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+  t.mock.timers.tick(10_000);
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  assert.equal(store.getState().initialized, true);
+  assert.equal(store.getState().user, null);
+  assert.match(store.getState().sessionError, /Mengambil profil terlalu lama/);
+});
+
 function fixture(overrides = {}) {
   return {
     getSession: async () => null,

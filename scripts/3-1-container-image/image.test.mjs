@@ -14,7 +14,7 @@ function fixture(t) {
   writeFileSync(path.join(source, 'dist', 'index.html'), '<html>PR output</html>');
   writeFileSync(path.join(source, 'frontend', 'Dockerfile'), 'FROM alpine\nRUN untrusted-command');
   mkdirSync(path.join(root, 'frontend'));
-  for (const name of ['Dockerfile', 'nginx.conf', 'nginx-main.conf']) copyFileSync(new URL(`../../frontend/${name}`, import.meta.url), path.join(root, 'frontend', name));
+  for (const name of ['Dockerfile', 'nginx.conf', 'nginx-main.conf', 'nginx-gateway.conf', 'start-policy.sh']) copyFileSync(new URL(`../../frontend/${name}`, import.meta.url), path.join(root, 'frontend', name));
   const provenance = { merge: 'a'.repeat(40), scannerRevision: 'b'.repeat(40) };
   mkdirSync(path.join(source, 'reports', 'build'), { recursive: true });
   writeFileSync(path.join(source, 'reports', 'build', 'summary.json'), JSON.stringify({ ...provenance, status: 'passed', exitCode: 0 }));
@@ -35,7 +35,15 @@ test('image context includes PR dist and trusted runtime only; never executes PR
   assert.throws(() => stageImageContext(f.source, rejected, f.trustedRoot), /UNSAFE_IMAGE_BUILD_OUTPUT/);
 });
 
-test('exact exported image is scanned, blocking/error decisions preserved, and temporary image/context cleaned', t => {
+test('runtime context permits only the reviewed package patch and rejects arbitrary RUN commands', t => {
+  const f = fixture(t);
+  const file = path.join(f.trustedRoot, 'frontend', 'Dockerfile');
+  writeFileSync(file, readFileSync(file, 'utf8').replace('USER 0:0', 'USER 0:0\nRUN echo unexpected-command'));
+  const destination = path.join(f.trustedRoot, 'unsafe-context'); mkdirSync(destination);
+  assert.throws(() => stageImageContext(f.source, destination, f.trustedRoot), /INVALID_TRUSTED_RUNTIME_DOCKERFILE/);
+});
+
+test('exact exported image is scanned, blocking/error decisions preserved, and temporary image/context cleaned', async t => {
   const f = fixture(t); const calls = [];
   const execute = (binary, args, options) => {
     calls.push(args);
@@ -44,12 +52,18 @@ test('exact exported image is scanned, blocking/error decisions preserved, and t
     return { status: 0, stdout: args[0] === 'info' ? 'linux\n' : args[1] === 'inspect' ? `sha256:${'c'.repeat(64)}\n` : '' };
   };
   for (const [status, exitCode] of [['passed', 0], ['blocked', 1], ['error', 2]]) {
-    const result = runPrImage({ ...f, execute, scanner: (mode, options) => {
+    let runtimeCalls = 0;
+    const result = await runPrImage({ ...f, execute, verifier: async ({ image }) => {
+      runtimeCalls++;
+      assert.equal(image, `sha256:${'c'.repeat(64)}`);
+      return { exitCode: 0 };
+    }, scanner: (mode, options) => {
       assert.equal(mode, 'image');
       assert.equal(readFileSync(options.imageArchive, 'utf8'), 'exact-image-bytes');
       return { status, exitCode, checks: 30, findings: [] };
     } });
     assert.equal(result.status, status); assert.equal(result.exitCode, exitCode);
+    assert.equal(runtimeCalls, exitCode === 0 ? 1 : 0);
     assert.match(result.archiveSha256, /^[a-f0-9]{64}$/);
     assert.deepEqual(readdirSync(path.join(f.trustedRoot, '.runtime', 'images')), []);
   }
@@ -58,11 +72,27 @@ test('exact exported image is scanned, blocking/error decisions preserved, and t
   delete results.image; assert.equal(checksComplete(results), false);
 });
 
-test('missing/mismatched prior build and unavailable engine fail without running a build', t => {
+test('missing/mismatched prior build and unavailable engine fail without running a build', async t => {
   const f = fixture(t); let calls = 0;
   const unavailable = () => { calls++; return { status: 1, stdout: '' }; };
-  const offline = runPrImage({ ...f, execute: unavailable });
+  const offline = await runPrImage({ ...f, execute: unavailable });
   assert.equal(offline.code, 'DOCKER_ENGINE_UNAVAILABLE'); assert.equal(offline.exitCode, 2); assert.equal(calls, 1);
-  const mismatch = runPrImage({ ...f, provenance: { ...f.provenance, merge: 'd'.repeat(40) }, execute: unavailable });
+  const mismatch = await runPrImage({ ...f, provenance: { ...f.provenance, merge: 'd'.repeat(40) }, execute: unavailable });
   assert.equal(mismatch.code, 'PR_IMAGE_REQUIRES_MATCHING_BUILD'); assert.equal(calls, 1);
+});
+
+test('a clean image cannot pass when runtime segmentation fails or cannot be verified', async t => {
+  const f = fixture(t);
+  const execute = (_binary, args) => {
+    if (args[0] === 'image' && args[1] === 'save') writeFileSync(args[3], 'image');
+    return { status: 0, stdout: args[0] === 'info' ? 'linux' : args[1] === 'inspect' ? `sha256:${'c'.repeat(64)}` : '' };
+  };
+  for (const exitCode of [1, 2]) {
+    const result = await runPrImage({ ...f, execute, scanner: () => ({ status: 'passed', exitCode: 0, checks: 1, findings: [] }),
+      verifier: async () => ({ exitCode, code: 'SEGMENTATION_RUNTIME_FAILED' }) });
+    assert.equal(result.exitCode, exitCode);
+    assert.equal(result.status, exitCode === 1 ? 'blocked' : 'error');
+    assert.equal(result.code, 'SEGMENTATION_RUNTIME_FAILED');
+    assert.deepEqual(readdirSync(path.join(f.trustedRoot, '.runtime', 'images')), []);
+  }
 });

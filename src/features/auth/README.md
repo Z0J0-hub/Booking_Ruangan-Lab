@@ -2,7 +2,8 @@
 
 Login, signup, sesi, logout, dan pemulihan password berada dalam satu modul.
 Supabase tetap mengelola akun/password/token/email. Client tunggal tetap di
-`src/lib/supabase.ts` dan dipakai bersama query ruangan/booking.
+`src/lib/supabase.ts` untuk Auth/profil sesi dan token permintaan backend.
+Query ruangan, booking, serta dashboard sekarang melalui API Express `/api`.
 
 ```text
 features/auth/

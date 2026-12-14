@@ -46,7 +46,7 @@ export const leastPrivilegeCases = [
 
 // Requires an outer transaction. Every synthetic scenario is reverted even on
 // success; caller must also ROLLBACK the outer transaction to remove fixtures.
-export async function testLeastPrivilege(client) {
+export async function testLeastPrivilege(client, onResult = () => {}) {
   await client.query(preflightSql);
   for (const name of ['user_a','user_b','admin','room','booking_a','booking_b','case_booking','case_room']) {
     await client.query('SELECT set_config($1,$2,true)', ['stride.' + name, randomUUID()]);
@@ -58,6 +58,7 @@ export async function testLeastPrivilege(client) {
     try { await client.query(sql); results.push({ name, status: 'passed' }); }
     catch (error) { results.push({ name, status: 'failed', code: /^[A-Z0-9_]+$/.test(error.code || '') ? error.code : 'SQL_ERROR' }); }
     finally { await client.query('ROLLBACK TO SAVEPOINT least_privilege_case'); await client.query('RELEASE SAVEPOINT least_privilege_case'); }
+    await onResult(results.at(-1));
   }
   return results;
 }

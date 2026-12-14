@@ -1,6 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, readFileSync, mkdtempSync, cpSync } from 'node:fs';
+import { mkdirSync, writeFileSync, mkdtempSync } from 'node:fs';
 import path from 'node:path';
+import { stageImageContext } from '../3-1-container-image/context.mjs';
+import { main as networkPolicy } from '../3-3-network-cloud/network-policy.mjs';
 
 function docker(args) {
   const r = spawnSync('docker', args, { encoding:'utf8', windowsHide:true, timeout:120000 });
@@ -15,17 +17,12 @@ try {
     // enter this context; .env and DB credentials are never copied.
     mkdirSync('.runtime',{recursive:true});
     const context = mkdtempSync(path.resolve('.runtime/least-privilege-runtime-'));
-    cpSync('dist',path.join(context,'dist'),{recursive:true});
-    mkdirSync(path.join(context,'frontend'));
-    for (const file of ['nginx.conf','nginx-main.conf']) cpSync('frontend/'+file,path.join(context,'frontend',file));
-    const source = readFileSync('frontend/Dockerfile','utf8');
-    const production = source.slice(source.lastIndexOf('\nFROM ') + 1).replace('COPY --from=builder /app/dist','COPY dist');
-    if (!production.startsWith('FROM ghcr.io/nginx/nginx-unprivileged:') || !production.includes('USER 101:101')) throw new Error('UNEXPECTED_RUNTIME_DOCKERFILE');
-    writeFileSync(path.join(context,'Dockerfile'),production);
+    stageImageContext(process.cwd(), context);
     docker(['build','-t','reservasi-frontend:local',context]);
     report.buildMode = 'Locally compiled Vite assets, same reviewed Dockerfile runtime stage';
   }
-  docker(['compose','up','-d','--no-build','frontend']);
+  const policy = await networkPolicy(['up', 'local']);
+  if (policy.exitCode !== 0) throw new Error('NETWORK_POLICY_STARTUP_FAILED');
   const container = docker(['compose','ps','-q','frontend']);
   if (!/^[a-f0-9]+$/.test(container)) throw new Error('CONTAINER_ID_INVALID');
   const inspection = JSON.parse(docker(['inspect',container]))[0];

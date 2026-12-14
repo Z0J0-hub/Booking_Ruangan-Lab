@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "managedServices": ["gateway", "frontend", "backend"],
+  "enforcement": "container-netns-nftables",
+  "defaultAction": "deny",
+  "runtimeDns": "disabled",
+  "gateway": {
+    "ingress": { "network": "edge", "protocol": "tcp", "port": 8080 },
+    "egress": [
+      { "service": "frontend", "protocol": "tcp", "port": 8080 },
+      { "service": "backend", "protocol": "tcp", "port": 3000 }
+    ]
+  },
+  "frontend": {
+    "ingress": [{ "service": "gateway", "protocol": "tcp", "port": 8080 }],
+    "egress": []
+  },
+  "backend": {
+    "ingress": [
+      { "service": "gateway", "protocol": "tcp", "port": 3000 },
+      { "service": "host-loopback-publish", "protocol": "tcp", "port": 3000 }
+    ],
+    "egress": [
+      { "service": "configured-supabase-auth", "protocol": "tcp", "ports": [443] },
+      { "service": "configured-supabase-postgresql", "protocol": "tcp", "ports": [5432, 6543] }
+    ],
+    "endpoints": "host-resolved-public-ipv4-pins",
+    "healthcheck": { "address": "127.0.0.1", "protocol": "tcp", "port": 3000 }
+  },
+  "healthcheck": { "address": "127.0.0.1", "protocol": "tcp", "port": 8080 },
+  "exceptions": []
+}

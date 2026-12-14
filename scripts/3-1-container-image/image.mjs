@@ -1,44 +1,15 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync, readdirSync, lstatSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { projectRoot } from '../pr/plan.mjs';
 import { runInfra } from '../shared/trivy.mjs';
+import { stageImageContext } from './context.mjs';
+import { verifySegmentation } from '../3-3-network-cloud/verify-runtime.mjs';
 
-export function stageImageContext(source, destination, trustedRoot = projectRoot) {
-  const template = readFileSync(path.join(trustedRoot, 'frontend', 'Dockerfile'), 'utf8');
-  const production = template.slice(template.indexOf('FROM ghcr.io/nginx/nginx-unprivileged:'));
-  const pinnedSlimRuntime = /^FROM ghcr\.io\/nginx\/nginx-unprivileged:[\w.-]+-alpine-slim@sha256:[a-f0-9]{64} AS production\r?\n/;
-  if (
-    !pinnedSlimRuntime.test(production) ||
-    !production.includes('COPY --from=builder /app/dist /usr/share/nginx/html') ||
-    /^\s*(RUN|ADD|ONBUILD|ARG)\s/im.test(production)
-  ) {
-    throw new Error('INVALID_TRUSTED_RUNTIME_DOCKERFILE');
-  }
-  writeFileSync(path.join(destination, 'Dockerfile'), production.replace('COPY --from=builder /app/dist', 'COPY dist'));
-  mkdirSync(path.join(destination, 'frontend'));
-  for (const name of ['nginx.conf', 'nginx-main.conf']) {
-    copyFileSync(path.join(trustedRoot, 'frontend', name), path.join(destination, 'frontend', name));
-  }
+export { stageImageContext } from './context.mjs';
 
-  function copyTree(from, to) {
-    const stat = lstatSync(from);
-    if (stat.isSymbolicLink()) throw new Error('UNSAFE_IMAGE_BUILD_OUTPUT');
-    if (stat.isDirectory()) {
-      mkdirSync(to);
-      for (const name of readdirSync(from)) copyTree(path.join(from, name), path.join(to, name));
-    } else if (stat.isFile()) {
-      copyFileSync(from, to);
-    } else {
-      throw new Error('UNSAFE_IMAGE_BUILD_OUTPUT');
-    }
-  }
-  if (!lstatSync(path.join(source, 'dist', 'index.html')).isFile()) throw new Error('PR_BUILD_OUTPUT_MISSING');
-  copyTree(path.join(source, 'dist'), path.join(destination, 'dist'));
-}
-
-export function runPrImage({ source, provenance, trustedRoot = projectRoot, execute = spawnSync, scanner = runInfra }) {
+export async function runPrImage({ source, provenance, trustedRoot = projectRoot, execute = spawnSync, scanner = runInfra, verifier = verifySegmentation }) {
   const directory = path.join(source, 'reports', 'image');
   mkdirSync(directory, { recursive: true });
   const report = {
@@ -48,7 +19,7 @@ export function runPrImage({ source, provenance, trustedRoot = projectRoot, exec
     checks: 0,
     findings: [],
     deployment: false,
-    scope: 'PR development build dist packaged with pinned trusted Nginx runtime; exact image archive vulnerability scan. No PR Dockerfile execution, container start or deployment.',
+    scope: 'PR development build dist packaged with pinned trusted Nginx runtime; exact image scan and temporary gateway/frontend segmentation tests. No PR Dockerfile execution or deployment.',
   };
   let scratch, image, env, docker;
 
@@ -110,6 +81,15 @@ export function runPrImage({ source, provenance, trustedRoot = projectRoot, exec
     report.archiveSha256 = createHash('sha256').update(readFileSync(archive)).digest('hex');
     const scanned = scanner('image', { sourceRoot: source, imageArchive: archive, scannerEnv: env });
     Object.assign(report, scanned, provenance, { scope: report.scope, deployment: false });
+    if (report.exitCode === 0) {
+      const runtime = await verifier({ image: report.imageId, run });
+      report.networkPolicy = runtime;
+      if (runtime.exitCode !== 0) {
+        report.status = runtime.exitCode === 1 ? 'blocked' : 'error';
+        report.exitCode = runtime.exitCode;
+        report.code = runtime.code || 'SEGMENTATION_RUNTIME_FAILED';
+      }
+    }
   } catch (error) {
     report.code = /^[A-Z_]+$/.test(error.message) ? error.message : 'PR_IMAGE_ERROR';
     report.status = 'error';

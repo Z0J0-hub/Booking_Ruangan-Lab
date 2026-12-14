@@ -116,6 +116,18 @@ if errorlevel 1 exit /b 1
                     bat 'node scripts/pr/check.mjs prepare'
                 }
 
+                stage('Test Least Privilege dan Segmentation') {
+                    echo 'Menjalankan tes aplikasi dan mutasi segmentation pada revisi pipeline tepercaya, menggunakan database lokal PGlite tanpa credential Supabase.'
+                    bat '''@echo off
+call npm.cmd run test:app
+if errorlevel 1 exit /b 1
+call npm.cmd run test:segmentation
+if errorlevel 1 exit /b 1
+call npm.cmd run ci:network-policy
+if errorlevel 1 exit /b 1
+'''
+                }
+
                 stage('Secret Detection') {
                     bat 'node scripts/pr/check.mjs secrets'
                 }
@@ -138,8 +150,12 @@ if errorlevel 1 exit /b 1
                 }
 
                 stage('Container Image Scanning - Trivy') {
-                    echo 'Membangun image frontend dengan runtime Nginx Alpine Slim, lalu memindai image hasil build. HIGH/CRITICAL atau error memblokir kelanjutan pipeline.'
-                    bat 'node scripts/pr/check.mjs image'
+                    echo 'Membangun dan memindai image Nginx Alpine Slim, lalu menguji gateway/frontend serta isolasi tiga lingkungan pada container sementara. Temuan HIGH/CRITICAL, kegagalan segmentation, atau error memblokir pipeline.'
+                    bat '''@echo off
+call npm.cmd run network:policy:setup
+if errorlevel 1 exit /b 1
+node scripts/pr/check.mjs image
+'''
                 }
 
                 stage('STRIDE Database') {
@@ -184,6 +200,7 @@ node scripts/pr/check.mjs stride
                         'reports/sast/*',
                         'reports/build/**',
                         'reports/image/summary.*',
+                        'reports/network-cloud/*',
                         'reports/stride/*'
                     ].join(','),
                     allowEmptyArchive: true,

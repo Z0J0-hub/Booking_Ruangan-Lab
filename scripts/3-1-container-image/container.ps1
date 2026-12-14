@@ -32,7 +32,7 @@ try {
     # Tetap pindai image ketika audit dependency diblokir agar kedua laporan tersedia.
     & npm.cmd run ci:audit
     $auditExit = $LASTEXITCODE
-    & docker compose -f docker-compose.yml build frontend
+    & docker compose -f docker-compose.yml build frontend backend
     if ($LASTEXITCODE -ne 0) { throw 'Build image gagal.' }
     $imageId = & docker image inspect reservasi-frontend:local --format '{{.Id}}'
     if ($LASTEXITCODE -ne 0) { throw 'Identitas image tidak dapat dibaca.' }
@@ -51,13 +51,34 @@ try {
         imageScanExitCode = $imageExit
     }
     $evidence | ConvertTo-Json | Set-Content -LiteralPath reports/image/identity.json -Encoding UTF8
-    if ($imageExit -ne 0 -or $auditExit -ne 0) {
-        throw 'Gate belum lolos. Periksa reports/image/summary.json dan reports/audit/summary.json. Container tidak dijalankan oleh perintah ini.'
+    Copy-Item -LiteralPath reports/image/summary.json -Destination reports/image/frontend-summary.json -Force
+    $backendImageId = & docker image inspect reservasi-backend:local --format '{{.Id}}'
+    if ($LASTEXITCODE -ne 0) { throw 'Identitas image backend tidak dapat dibaca.' }
+    & docker image save --output .runtime/images/backend.tar reservasi-backend:local
+    if ($LASTEXITCODE -ne 0) { throw 'Export image backend gagal.' }
+    $env:IMAGE_TAR = '.runtime/images/backend.tar'
+    & npm.cmd run ci:image
+    $backendImageExit = $LASTEXITCODE
+    Copy-Item -LiteralPath reports/image/summary.json -Destination reports/image/backend-summary.json -Force
+    [ordered]@{
+        scannedAt = [DateTime]::UtcNow.ToString('o')
+        image = 'reservasi-backend:local'
+        imageId = $backendImageId.Trim()
+        archiveSha256 = (Get-FileHash -LiteralPath .runtime/images/backend.tar -Algorithm SHA256).Hash.ToLowerInvariant()
+        imageScanExitCode = $backendImageExit
+    } | ConvertTo-Json | Set-Content -LiteralPath reports/image/backend-identity.json -Encoding UTF8
+    Copy-Item -LiteralPath reports/image/frontend-summary.json -Destination reports/image/summary.json -Force
+    if ($imageExit -ne 0 -or $backendImageExit -ne 0 -or $auditExit -ne 0) {
+        throw 'Gate belum lolos. Periksa reports/image/frontend-summary.json, backend-summary.json, dan reports/audit/summary.json. Container tidak dijalankan oleh perintah ini.'
     }
     if ($Start) {
         $currentId = & docker image inspect reservasi-frontend:local --format '{{.Id}}'
         if ($LASTEXITCODE -ne 0 -or $currentId.Trim() -ne $imageId.Trim()) { throw 'Image berubah setelah scan. Jalankan ulang scan.' }
-        & docker compose -f docker-compose.yml up -d --no-build --pull never --wait --wait-timeout 90 frontend
+        $currentBackendId = & docker image inspect reservasi-backend:local --format '{{.Id}}'
+        if ($LASTEXITCODE -ne 0 -or $currentBackendId.Trim() -ne $backendImageId.Trim()) { throw 'Image backend berubah setelah scan. Jalankan ulang scan.' }
+        & node scripts/3-3-network-cloud/network-policy.mjs setup
+        if ($LASTEXITCODE -ne 0) { throw 'Helper network policy gagal dibangun.' }
+        & node scripts/3-3-network-cloud/network-policy.mjs up local
         if ($LASTEXITCODE -ne 0) { throw 'Container gagal mencapai status healthy. Periksa docker compose logs frontend.' }
         $containerId = & docker compose -f docker-compose.yml ps -q frontend
         if ($LASTEXITCODE -ne 0 -or -not $containerId) { throw 'Tidak dapat memeriksa container.' }
@@ -75,9 +96,25 @@ try {
             memoryLimit = $container.HostConfig.Memory -eq 134217728
             cpuLimit = $container.HostConfig.NanoCpus -eq 500000000
             pidLimit = $container.HostConfig.PidsLimit -eq 100
-            loopbackPort = @($container.HostConfig.PortBindings.'8080/tcp').Count -eq 1 -and $container.HostConfig.PortBindings.'8080/tcp'[0].HostIp -eq '127.0.0.1'
+            frontendNotPublished = @($container.HostConfig.PortBindings.PSObject.Properties).Count -eq 0
         }
-        [ordered]@{ imageId = $container.Image; checks = $runtimeChecks } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath reports/image/runtime.json -Encoding UTF8
+        $gatewayId = & docker compose -f docker-compose.yml ps -q gateway
+        if ($LASTEXITCODE -ne 0 -or -not $gatewayId) { throw 'Gateway tidak tersedia.' }
+        $gatewayInspection = & docker container inspect $gatewayId
+        if ($LASTEXITCODE -ne 0) { throw 'Inspect gateway gagal.' }
+        $gateway = @($gatewayInspection | ConvertFrom-Json)[0]
+        $runtimeChecks.gatewayScannedImage = $gateway.Image -eq $imageId.Trim()
+        $runtimeChecks.gatewayHealthy = $gateway.State.Health.Status -eq 'healthy'
+        $runtimeChecks.loopbackPort = @($gateway.NetworkSettings.Ports.'8080/tcp').Count -eq 1 -and $gateway.NetworkSettings.Ports.'8080/tcp'[0].HostIp -eq '127.0.0.1'
+        $backendId = & docker compose -f docker-compose.yml ps -q backend
+        if ($LASTEXITCODE -ne 0 -or -not $backendId) { throw 'Backend tidak tersedia.' }
+        $backendInspection = & docker container inspect $backendId
+        if ($LASTEXITCODE -ne 0) { throw 'Inspect backend gagal.' }
+        $backend = @($backendInspection | ConvertFrom-Json)[0]
+        $runtimeChecks.backendScannedImage = $backend.Image -eq $backendImageId.Trim()
+        $runtimeChecks.backendNonRoot = $backend.Config.User -eq '65532:65532'
+        $runtimeChecks.backendReadOnly = $backend.HostConfig.ReadonlyRootfs -eq $true
+        [ordered]@{ imageId = $container.Image; backendImageId = $backend.Image; checks = $runtimeChecks } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath reports/image/runtime.json -Encoding UTF8
         if ($runtimeChecks.Values -contains $false) { throw 'Kontrol runtime tidak sesuai. Lihat reports/image/runtime.json.' }
         $response = Invoke-WebRequest -Uri 'http://127.0.0.1:8081/health' -UseBasicParsing -TimeoutSec 10
         if ($response.StatusCode -ne 200 -or $response.Content.Trim() -ne 'healthy') { throw 'Smoke test health gagal.' }

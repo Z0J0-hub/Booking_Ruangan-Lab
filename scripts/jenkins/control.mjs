@@ -66,7 +66,7 @@ try {
       'scripts/4-1-quality-gates/proof-fixture.mjs', 'scripts/4-2-dast/setup-zap.ps1', 'scripts/4-2-dast/staging.mjs', 'scripts/4-2-dast/run.mjs', 'scripts/4-2-dast/run.test.mjs',
       'scripts/jenkins/control.mjs', 'scripts/jenkins/multibranch.xml',
       '.dockerignore', 'package-lock.json', 'docker-compose.yml', 'docker-compose.staging.yml', 'docker-compose.prod.yml',
-      'frontend/Dockerfile', 'frontend/nginx.conf', 'frontend/nginx-main.conf',
+      'frontend/Dockerfile', 'frontend/nginx.conf', 'frontend/nginx-main.conf', 'frontend/nginx-gateway.conf',
       'scripts/shared/setup-trivy.ps1', 'scripts/shared/trivy.mjs', 'scripts/shared/trivy.test.mjs', 'scripts/3-2-iac-hardening/baseline.mjs',
       'scripts/3-2-iac-hardening/policy.mjs', 'scripts/3-3-network-cloud/policy.mjs',
       'scripts/5-1-logging/collector.mjs', 'scripts/5-3-incident-response/releases.mjs', 'scripts/5-2-monitoring/monitor.mjs', 'scripts/5-3-incident-response/demo.mjs',

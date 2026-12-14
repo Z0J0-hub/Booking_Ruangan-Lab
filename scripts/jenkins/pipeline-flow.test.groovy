@@ -1,5 +1,5 @@
 def pipelineFile = new File(args ? args[0] : 'Jenkinsfile.dev')
-def runPipeline = { int discoveryCode, boolean timer, boolean prepareFails ->
+def runPipeline = { int discoveryCode, boolean timer, boolean prepareFails, boolean testFails = false, boolean policyFails = false ->
     def stages = []
     def commands = []
     def environment = [:]
@@ -30,6 +30,8 @@ def runPipeline = { int discoveryCode, boolean timer, boolean prepareFails ->
             if (options instanceof Map && options.returnStatus) return discoveryCode
             if (options instanceof Map && options.returnStdout) return 'test discovery description'
             if (prepareFails && command.contains('check.mjs prepare')) throw new RuntimeException('prepare failed')
+            if (testFails && command.contains('npm.cmd run test:segmentation')) throw new RuntimeException('segmentation failed')
+            if (policyFails && command.contains('npm.cmd run ci:network-policy')) throw new RuntimeException('network policy failed')
             return null
         }
     ])
@@ -57,6 +59,8 @@ def ready = runPipeline(0, false, false)
 assert ready.failure == null
 assert ready.stages.containsAll(['Ambil kode PR', 'Build development', 'STRIDE Database', 'Simpan hasil PR'])
 assert ready.commands.any { it.contains('check.mjs stride') }
+assert ready.commands.any { it.contains('npm.cmd run test:app') }
+assert ready.commands.any { it.contains('npm.cmd run test:segmentation') }
 assert ready.commands.any { it.contains('finalize.mjs') }
 assert ready.credentials == 1
 assert ready.archives == 1
@@ -76,3 +80,19 @@ assert preparationError.credentials == 0
 assert preparationError.archives == 1
 assert preparationError.commands.last() == 'node scripts/pr/cleanup.mjs'
 println 'PASS: source errors remain fatal and cleanup still runs'
+
+def segmentationError = runPipeline(0, false, false, true)
+assert segmentationError.failure?.message == 'segmentation failed'
+assert !segmentationError.stages.contains('Build development')
+assert segmentationError.credentials == 0
+assert segmentationError.archives == 1
+assert segmentationError.commands.last() == 'node scripts/pr/cleanup.mjs'
+println 'PASS: segmentation test failure stops build and database credential binding'
+
+def policyError = runPipeline(0, false, false, false, true)
+assert policyError.failure?.message == 'network policy failed'
+assert !policyError.stages.contains('Build development')
+assert policyError.credentials == 0
+assert policyError.archives == 1
+assert policyError.commands.last() == 'node scripts/pr/cleanup.mjs'
+println 'PASS: network policy failure stops build and database credential binding'
