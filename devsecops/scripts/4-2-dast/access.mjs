@@ -2,11 +2,21 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const staging = 'http://127.0.0.1:8082';
-const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+function isUuid(value) {
+  if (typeof value !== 'string' || value.length !== 36) return false;
+  const parts = value.split('-');
+  const lengths = [8, 4, 4, 4, 12];
+  return parts.length === lengths.length &&
+    parts.every((part, index) => part.length === lengths[index] && /^[0-9a-f]+$/i.test(part));
+}
 
 export async function verifyBookingAccess({ url, key, accounts, request = fetch }) {
-  if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) || !key || !Array.isArray(accounts) || accounts.length !== 2 ||
-      accounts.some(account => !account.email || !account.password || !uuid.test(account.bookingId)) ||
+  const prefix = 'https://';
+  const suffix = '.supabase.co';
+  const project = typeof url === 'string' && url.startsWith(prefix) && url.endsWith(suffix)
+    ? url.slice(prefix.length, -suffix.length) : '';
+  if (!/^[a-z0-9]+$/.test(project) || !key || !Array.isArray(accounts) || accounts.length !== 2 ||
+      accounts.some(account => !account.email || !account.password || !isUuid(account.bookingId)) ||
       accounts[0].bookingId === accounts[1].bookingId) throw new Error('INVALID_STAGING_FIXTURES');
 
   const send = (target, options) => request(target, { ...options, redirect: 'error', signal: AbortSignal.timeout(10000) });
@@ -20,7 +30,7 @@ export async function verifyBookingAccess({ url, key, accounts, request = fetch 
     });
     if (!response.ok) throw new Error('STAGING_LOGIN_FAILED');
     const { access_token: token, user } = await response.json();
-    if (typeof token !== 'string' || !token || !uuid.test(user?.id)) throw new Error('INVALID_STAGING_SESSION');
+    if (typeof token !== 'string' || !token || !isUuid(user?.id)) throw new Error('INVALID_STAGING_SESSION');
     sessions.push({ token, userId: user.id });
   }
   if (sessions[0].userId === sessions[1].userId) throw new Error('STAGING_ACCOUNTS_MUST_DIFFER');
