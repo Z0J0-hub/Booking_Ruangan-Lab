@@ -61,7 +61,7 @@ Log aktif dan satu file rotasi masing-masing dibatasi sekitar 5 MiB.
 | ROLLBACK_FAILED | Release sebelumnya tidak dapat diverifikasi/dipulihkan | critical |
 
 Alert tersedia sebagai file lokal dan counter metrics. **Belum ada pengiriman
-email/Slack/pager, SOC, ELK/Loki, atau SIEM eksternal.** `observability/5-2-monitoring/prometheus.yml`
+email/Slack/pager, SOC, ELK/Loki, atau SIEM eksternal.** `devsecops/observability/5-2-monitoring/prometheus.yml`
 dan `alerts.yml` disiapkan untuk Prometheus native Windows, tetapi Prometheus dan
 Alertmanager belum dipasang/dijalankan. Ini baseline collector dan monitoring lokal,
 bukan klaim seluruh aspek observabilitas rubrik selesai.
@@ -107,7 +107,7 @@ ini, sehingga Nginx runtime/healthcheck dan kontrol kernel container belum terbu
 ```powershell
 npm.cmd run ci:infra:setup
 npm.cmd run ci:infra
-node scripts/3-2-iac-hardening/baseline.mjs
+node devsecops/scripts/3-2-iac-hardening/baseline.mjs
 ```
 
 Trivy 0.76.2 Windows dipin SHA-256 archive dan executable. Dockerfile dipindai dengan

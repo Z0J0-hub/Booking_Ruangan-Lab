@@ -1,3 +1,5 @@
+> Catatan lokasi: path implementasi dalam snapshot ini mengikuti struktur saat laporan dibuat. Lihat [migrasi struktur](1-1-application-design/MIGRASI_STRUKTUR_2026-12-14.md) untuk lokasi baru dan validasi terpisah.
+
 # Serah terima pekerjaan — 14 Desember 2026
 
 Tanggal dan zona waktu laporan: **14 Desember 2026, Asia/Jakarta**.
@@ -5,7 +7,7 @@ Pemeriksaan penutup laporan ini bersifat read-only; aplikasi tidak dijalankan.
 
 **Lanjutan pada tanggal yang sama:** source firewall backend dan guard telah
 dikembangkan, dependency HIGH/CRITICAL ditangani, serta build/scan diperbarui.
-Baca [laporan lanjutan blocker](3-3-network-cloud/LANJUTAN_BLOCKER_2026-12-14.md)
+Baca [laporan lanjutan blocker](./3-3-network-cloud/LANJUTAN_BLOCKER_2026-12-14.md)
 untuk status terbaru. Isi snapshot di bawah dipertahankan sebagai riwayat;
 container aplikasi belum dijalankan pada lanjutan tersebut.
 
@@ -15,8 +17,8 @@ container aplikasi belum dijalankan pada lanjutan tersebut.
 - Stack: React, TypeScript, Vite, Express, Supabase Auth/PostgreSQL, Docker Compose.
 - Branch saat diperiksa: `ilyas`; HEAD: `a5d6397` **ditambah working tree yang
   berubah dan file untracked**. Pekerjaan sesi ini belum di-commit/push.
-- Acuan desain: [DESAIN_DAN_KETENTUAN.md](3-3-network-cloud/DESAIN_DAN_KETENTUAN.md).
-- Acuan status sebelumnya: [STATUS_DAN_RENCANA.md versi 1.3](3-3-network-cloud/STATUS_DAN_RENCANA.md).
+- Acuan desain: [DESAIN_DAN_KETENTUAN.md](./3-3-network-cloud/DESAIN_DAN_KETENTUAN.md).
+- Acuan status sebelumnya: [STATUS_DAN_RENCANA.md versi 1.3](./3-3-network-cloud/STATUS_DAN_RENCANA.md).
 - **Tiga container aplikasi berstatus Created, belum berjalan.**
 - **Backend Distroless belum lolos gate image karena tiga UNKNOWN pada libc6.**
 - **Firewall egress backend belum diterapkan.**

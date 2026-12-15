@@ -1,0 +1,69 @@
+name: library-booking-prod
+services:
+  frontend:
+    image: reservasi-frontend:${RELEASE_TAG:?Use an immutable scanned release tag}
+    user: "101:101"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    pids_limit: 100
+    mem_limit: 128m
+    cpus: 0.5
+    restart: unless-stopped
+    networks: [frontend]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+  gateway:
+    image: reservasi-frontend:${RELEASE_TAG:?Use an immutable scanned release tag}
+    command: ["nginx", "-c", "/etc/nginx/nginx-gateway.conf", "-g", "daemon off;"]
+    depends_on:
+      frontend:
+        condition: service_healthy
+    user: "101:101"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    pids_limit: 100
+    mem_limit: 128m
+    cpus: 0.5
+    restart: unless-stopped
+    ports: ["127.0.0.1:8083:8080"]
+    networks: [edge, frontend, backend]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+  backend:
+    image: reservasi-backend:${RELEASE_TAG:?Use an immutable scanned release tag}
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: ${DATABASE_URL:-}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
+      CORS_ORIGIN: http://localhost:8083,http://127.0.0.1:8083
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    pids_limit: 100
+    mem_limit: 256m
+    cpus: 0.5
+    restart: unless-stopped
+    networks: [backend]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+networks:
+  edge:
+    driver: bridge
+    internal: false
+  frontend:
+    driver: bridge
+    internal: true
+  backend:
+    driver: bridge
+    internal: false

@@ -6,7 +6,7 @@ Pembaruan 14 Desember 2026: backend Express masuk ke Compose lokal dan alur
 dashboard/ruangan/reservasi melalui gateway `/api`; login/profil sesi tetap
 Supabase. Build, lint, typecheck, 61 tes aplikasi, 7 tes API/PGlite, serta 57
 pemeriksaan konfigurasi lulus. Gate startup lokal kini memindai kedua image.
-Image backend aktif memakai `backend/Dockerfile.distroless` yang dipin digest
+Image backend aktif memakai `apps/backend/Dockerfile.distroless` yang dipin digest
 sesuai pilihan pengguna; hasil distroless historis di bawah bukan scan build baru. Docker/cloud belum diuji;
 firewall egress backend belum dibuat. Detail di [rencana versi 1.3](./docs/3-3-network-cloud/STATUS_DAN_RENCANA.md).
 

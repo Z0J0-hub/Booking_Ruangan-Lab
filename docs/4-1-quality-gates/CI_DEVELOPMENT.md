@@ -50,10 +50,60 @@ Data Jenkins lokal dipindahkan ke `D:\Jenkins\.jenkins` pada 11 Desember 2026. W
 Perubahan lokal tidak otomatis mengubah pipeline live yang dipin. Setelah review, commit/push, dan workspace bersih, admin dapat memperbarui pin:
 
 ```powershell
-node scripts/jenkins/control.mjs activate-pr reservasi-pipeline <SHA-commit-disetujui>
-node scripts/jenkins/control.mjs update-build-form reservasi-pipeline
+node devsecops/scripts/jenkins/control.mjs activate-pr reservasi-pipeline <SHA-commit-disetujui>
+node devsecops/scripts/jenkins/control.mjs update-build-form reservasi-pipeline
 ```
 
 Pencegahan secret lokal: `npm.cmd run ci:secrets:setup`, `npm.cmd run secrets:hooks`, dan `npm.cmd run ci:secrets`. Pemeriksaan history tersedia lewat `npm.cmd run ci:secrets:history`. Hook bukan pengganti enforcement server. Secret yang bocor harus dicabut/dirotasi.
 
 Minimalisasi dan total scan: [RINGKASAN_SCAN.md](../3-1-container-image/RINGKASAN_SCAN.md). Status bukti: [RUBRIK_STATUS.md](../../RUBRIK_STATUS.md).
+## Gate DAST untuk rilis
+
+Job PR yang memakai `Jenkinsfile.dev` menjalankan stage **Staging PR dan DAST
+pasif** setelah build dan scan image. Stage ini menjalankan hasil build gabungan
+PR pada server frontend sementara yang hanya dapat diakses dari loopback agent.
+ZAP memeriksa halaman utama, health frontend, dan asset build. Stage menjadi
+syarat lulus PR. Laporan tersedia sebagai artefak `reports/dast/summary.json`
+dan `reports/dast/summary.txt`. Jalan ini memakai Java di agent Windows dan
+mempersiapkan ZAP melalui `ci:dast:setup`. Untuk demo, jalankan build manual
+dan isi `NOMOR_PR` dengan PR terbuka yang memenuhi syarat.
+
+Staging PR mencakup frontend. Tes akses gateway, API, dan akun Supabase staging
+berjalan pada job rilis di bawah ini.
+
+Gunakan `Jenkinsfile.release` sebagai Script Path job rilis khusus `main` pada
+agent Windows berlabel `windows-release`. Agent memerlukan Node.js, npm,
+PowerShell, Java, Git, dan Docker Engine dalam mode Linux. Sediakan checkout
+tepercaya dengan ref `origin/main` dan gunakan Docker Engine khusus untuk job
+rilis tersebut. `Jenkinsfile.dev` menjalankan pemeriksaan PR.
+
+Jenkins menjalankan gate source, membangun dan memindai kedua image, lalu
+menjalankan staging melalui controller network policy. OWASP ZAP menggunakan
+baseline pasif pada gateway loopback `127.0.0.1:8082` untuk halaman frontend,
+asset, dan health API. Tes akses memakai dua akun mahasiswa Supabase staging
+untuk mengecek HTTP 401 tanpa sesi, kontrol positif untuk reservasi masing-masing,
+dan isolasi daftar reservasi. Tes backend lokal juga mencakup penolakan perubahan
+status oleh mahasiswa. Scan gagal pada temuan High atau error. Gate image tetap
+menolak High, Critical, dan Unknown.
+
+Konfigurasikan kredensial Jenkins jenis Secret text dengan ID berikut.
+
+| Lingkungan | ID kredensial |
+| --- | --- |
+| Staging | `release-staging-database-url`, `release-staging-supabase-url`, `release-staging-supabase-public-key`, `release-staging-dast-accounts` |
+| Produksi | `release-prod-database-url`, `release-prod-supabase-url`, `release-prod-supabase-public-key` |
+
+Gunakan project Supabase terpisah untuk staging dan produksi, serta credential
+database sesuai lingkungan dengan verifikasi TLS. `release-staging-dast-accounts`
+berisi array JSON berisi dua objek dengan field `email`, `password`, dan
+`bookingId`. Seed satu reservasi milik masing-masing akun di staging sebelum job
+dijalankan. Tes membaca data uji tersebut melalui gateway. Build frontend tetap
+menggunakan public key dan URL Supabase produksi karena konfigurasi Vite tertanam
+di bundle yang dipromosikan. Tes login staging memakai Supabase Auth API staging
+secara langsung. Pengujian login browser staging memerlukan konfigurasi publik
+yang bisa dipilih saat runtime.
+
+Job menyimpan laporan sanitasi dan identitas image di `reports/dast-release/`.
+Setelah pemeriksaan lulus, persetujuan produksi diperlukan. Promosi menggunakan
+kedua ID image yang sama, tanpa rebuild atau pull. Aktivasi dan verifikasi job
+live dilakukan pada lingkungan yang telah menyediakan kredensial dan data uji.

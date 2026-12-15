@@ -1,9 +1,11 @@
+> Catatan lokasi: path implementasi dalam snapshot ini mengikuti struktur saat laporan dibuat. Lihat [migrasi struktur](../1-1-application-design/MIGRASI_STRUKTUR_2026-12-14.md) untuk lokasi baru dan validasi terpisah.
+
 # Network & Cloud Security — Status dan Rencana Implementasi
 
 Tanggal revisi konfigurasi: **14 Desember 2026 (Asia/Jakarta)**. Versi rencana: **1.4**. Hasil runtime versi 1.2 tetap merupakan bukti historis 13 Desember.
 
 Untuk melanjutkan di chat baru, baca [laporan serah terima](../SERAH_TERIMA_2026-12-14.md)
-dan [desain/prasyarat/ketentuan](DESAIN_DAN_KETENTUAN.md). Laporan tersebut
+dan [desain/prasyarat/ketentuan](./DESAIN_DAN_KETENTUAN.md). Laporan tersebut
 merangkum snapshot akhir; dokumen ini tetap menyimpan sejarah implementasi.
 
 **Pembaruan implementasi:** bagian pembaruan 14 Desember di bawah menjelaskan integrasi backend lokal yang belum diuji di Docker/cloud. [Bagian 10](#10-implementasi-network-policy-versi-12) menyimpan implementasi serta bukti runtime gateway/frontend versi 1.2. Tabel bagian 4 merupakan baseline yang lebih lama.
@@ -23,7 +25,7 @@ yang ditemukan saat melanjutkan pekerjaan ditangani melalui patch React Router
 dan cross-spawn. Tiga UNKNOWN libc6 tetap blocked; tracker Debian masih menyebut
 paket terpasang rentan tanpa paket perbaikan. Build/scan tidak menjalankan aplikasi.
 Hasil lengkap, identitas image, batas bukti, dan pekerjaan berikutnya tercatat di
-[laporan lanjutan](LANJUTAN_BLOCKER_2026-12-14.md). Snapshot di bawah dipertahankan
+[laporan lanjutan](./LANJUTAN_BLOCKER_2026-12-14.md). Snapshot di bawah dipertahankan
 sebagai riwayat versi 1.3, bukan status source/runtime terbaru.
 
 ## Pembaruan konfigurasi lokal 14 Desember 2026 — snapshot versi 1.3
@@ -55,10 +57,10 @@ mencakup topologi/flow baru. Build dan scan image terbaru sudah tersedia pada
 catatan pembersihan di bawah; startup aplikasi Docker, browser, dan cloud live
 belum diverifikasi. Validasi konfigurasi
 dan tes aplikasi/API lokal harus dibedakan dari bukti runtime tersebut.
-Lihat [panduan backend](../../backend/README.md#docker).
+Lihat [panduan backend](../../apps/backend/README.md#docker).
 
 Pilihan image final lokal mengikuti pengguna: frontend/gateway memakai Nginx
-Alpine Slim, backend memakai `backend/Dockerfile.distroless`, dan helper tetap
+Alpine Slim, backend memakai `apps/backend/Dockerfile.distroless`, dan helper tetap
 Alpine + nftables. Stage dependency Node dan base runtime Distroless dipin
 digest. Varian Node Alpine backend dipertahankan hanya sebagai resep baseline.
 Status build/scan serta pembersihan image dicatat terpisah pada
@@ -153,14 +155,14 @@ Pemetaan port saat ini hanya untuk akses lokal. Nama file produksi tidak membukt
 
 | Komponen | Status | Implementasi dan bukti | Batas verifikasi |
 |---|---|---|---|
-| Least privilege database | Implementasi tersedia; ada bukti penerapan terdahulu | [Migrasi](../../supabase/least_privilege_migration.sql), [schema](../../supabase/initial_schema.sql), dan [tes](../../scripts/supabase/least-privilege.test.mjs). Artifact lokal `reports/least-privilege/deployment.json` mencatat penerapan berhasil dan 25 skenario lulus. | Database Supabase live tidak diakses ulang pada pemeriksaan ini. Artifact tersimpan bukan jaminan keadaan remote masih sama. |
+| Least privilege database | Implementasi tersedia; ada bukti penerapan terdahulu | [Migrasi](../../database/supabase/migrations/least_privilege_migration.sql), [schema](../../database/supabase/baseline/initial_schema.sql), dan [tes](../../devsecops/scripts/supabase/least-privilege.test.mjs). Artifact lokal `reports/least-privilege/deployment.json` mencatat penerapan berhasil dan 25 skenario lulus. | Database Supabase live tidak diakses ulang pada pemeriksaan ini. Artifact tersimpan bukan jaminan keadaan remote masih sama. |
 | Least privilege container | Konfigurasi tersedia dan diperiksa tes lokal | UID/GID `101:101`, read-only, `cap_drop: ALL`, `no-new-privileges`, pembatasan resource, tanpa mount host/Docker socket. Berlaku untuk frontend dan gateway pada tiga Compose. | Artifact container terdahulu memeriksa frontend; runtime kedua container perlu dibuktikan lagi pada image yang akan dipakai. |
-| Segmentation | Konfigurasi dan runner tersedia | Tiga [Compose](../../docker-compose.yml), [policy jaringan](../../scripts/3-3-network-cloud/policy.mjs), [pemeriksa konfigurasi](../../scripts/3-3-network-cloud/segmentation.mjs), dan [runner runtime](../../scripts/3-3-network-cloud/verify-runtime.mjs). | Pemeriksaan runtime tidak dijalankan ulang karena Docker Engine tidak dapat dihubungi. |
-| Pembatasan HTTP gateway | Sudah dikonfigurasi | [Nginx gateway](../../frontend/nginx-gateway.conf) meneruskan ke `frontend:8080`; hanya `GET`/`HEAD`, metode lain `405`. | Ini kontrol HTTP; tidak membatasi seluruh koneksi keluar dari proses di dalam container. |
+| Segmentation | Konfigurasi dan runner tersedia | Tiga [Compose](../../devsecops/infra/compose/docker-compose.yml), [policy jaringan](../../devsecops/scripts/3-3-network-cloud/policy.mjs), [pemeriksa konfigurasi](../../devsecops/scripts/3-3-network-cloud/segmentation.mjs), dan [runner runtime](../../devsecops/scripts/3-3-network-cloud/verify-runtime.mjs). | Pemeriksaan runtime tidak dijalankan ulang karena Docker Engine tidak dapat dihubungi. |
+| Pembatasan HTTP gateway | Sudah dikonfigurasi | [Nginx gateway](../../apps/frontend/nginx/nginx-gateway.conf) meneruskan ke `frontend:8080`; hanya `GET`/`HEAD`, metode lain `405`. | Ini kontrol HTTP; tidak membatasi seluruh koneksi keluar dari proses di dalam container. |
 | Network policy tingkat konfigurasi | Sebagian tersedia | Policy mendeteksi port frontend terbuka, network bersama, host networking, Docker socket, penambahan privilege, dan penyimpangan topologi. | Pemeriksa file tidak otomatis menjadi firewall. Gateway masih terhubung ke `edge` dengan `internal: false`; belum ada penegakan egress berbasis daftar izin yang lengkap. |
 | Firewall host dan zona pengelolaan | Belum ditemukan implementasinya di repositori | Belum ditemukan skrip/rules firewall host khusus proyek. Laporan pengguna sebelumnya menyatakan gateway masih bisa mengakses Jenkins melalui `host.docker.internal`. | Firewall Windows aktual belum diinventarisasi; tidak adanya file di repo bukan bukti host sama sekali tidak memiliki firewall. |
-| Integrasi Jenkins | Kode tersedia; aktivasi live perlu dilanjutkan | [Jenkinsfile.dev](../../Jenkinsfile.dev) menjalankan tes aplikasi/segmentation sebelum credential database. [Helper image](../../scripts/3-1-container-image/image.mjs) memanggil tes runtime setelah scan berhasil. [Tes alur](../../scripts/jenkins/pipeline-flow.test.groovy) memeriksa penghentian saat segmentation gagal. | Laporan sebelumnya menyebut job live masih memakai pin lama. Pin dan build live tidak diperiksa ulang pada pemeriksaan ini. |
-| Pemeriksaan cloud | Inventory read-only tersedia | [inspect-cloud.sql](../../scripts/3-3-network-cloud/inspect-cloud.sql) memeriksa RLS, grants, dan TLS koneksi SQL yang digunakan. | Bukan konfigurasi firewall cloud dan bukan audit menyeluruh jaringan Supabase. |
+| Integrasi Jenkins | Kode tersedia; aktivasi live perlu dilanjutkan | [Jenkinsfile.dev](../../Jenkinsfile.dev) menjalankan tes aplikasi/segmentation sebelum credential database. [Helper image](../../devsecops/scripts/3-1-container-image/image.mjs) memanggil tes runtime setelah scan berhasil. [Tes alur](../../devsecops/scripts/jenkins/pipeline-flow.test.groovy) memeriksa penghentian saat segmentation gagal. | Laporan sebelumnya menyebut job live masih memakai pin lama. Pin dan build live tidak diperiksa ulang pada pemeriksaan ini. |
+| Pemeriksaan cloud | Inventory read-only tersedia | [inspect-cloud.sql](../../database/supabase/inspection/inspect-cloud.sql) memeriksa RLS, grants, dan TLS koneksi SQL yang digunakan. | Bukan konfigurasi firewall cloud dan bukan audit menyeluruh jaringan Supabase. |
 | Load balancing | Belum dibuat | Gateway saat ini menuju satu frontend. | Reverse proxy satu tujuan belum membuktikan pembagian beban. |
 | Suricata/Snort | Belum ditemukan | Belum ada konfigurasi sensor, rules, runner, atau bukti alert dalam repositori yang diperiksa. | Log akses Nginx bukan bukti IDS aktif. |
 
@@ -391,12 +393,12 @@ service, serta batas cakupan versi 1.4 dijelaskan di awal dokumen.
 
 ### Yang sudah diterapkan
 
-- Daftar izin ada di [network-policy.json](../../security/3-3-network-cloud/network-policy.json). Validator tepercaya menolak pelebaran akses, field tak dikenal, wildcard, dan perintah bebas dari kandidat PR.
-- [Controller](../../scripts/3-3-network-cloud/network-policy.mjs) membuat ulang hanya pasangan frontend/gateway pada lingkungan yang dipilih; defaultnya lokal. Tidak ada deployment staging/produksi live pada pekerjaan ini.
-- [Adapter namespace](../../scripts/3-3-network-cloud/firewall/namespace.mjs) memasang tabel nftables `inet reservasi_policy` secara atomik pada masing-masing container. Input, output, dan forwarding default drop. Aturan tidak menyentuh namespace host maupun container lain.
+- Daftar izin ada di [network-policy.json](../../devsecops/security/3-3-network-cloud/network-policy.json). Validator tepercaya menolak pelebaran akses, field tak dikenal, wildcard, dan perintah bebas dari kandidat PR.
+- [Controller](../../devsecops/scripts/3-3-network-cloud/network-policy.mjs) membuat ulang hanya pasangan frontend/gateway pada lingkungan yang dipilih; defaultnya lokal. Tidak ada deployment staging/produksi live pada pekerjaan ini.
+- [Adapter namespace](../../devsecops/scripts/3-3-network-cloud/firewall/namespace.mjs) memasang tabel nftables `inet reservasi_policy` secara atomik pada masing-masing container. Input, output, dan forwarding default drop. Aturan tidak menyentuh namespace host maupun container lain.
 - Gateway menerima trafik pada alamat edge TCP `8080` yang dipublikasikan di loopback host; koneksi baru keluar hanya ke IP frontend lingkungan yang sama pada TCP `8080`. Frontend menerima koneksi baru tersebut dan hanya boleh membalas. Health check `127.0.0.1:8080` tetap bekerja.
 - DNS UDP/TCP `53`, termasuk resolver Docker `127.0.0.11` sebelum translasi alamat, ditolak. Controller membaca IP frontend dan menulis upstream Nginx sebelum startup. DNS internal tidak lagi menjadi pengecualian egress.
-- [Startup guard](../../frontend/start-policy.sh) menunggu penanda yang cocok dengan boot, awal proses PID 1, dan namespace jaringan. Controller baru melepas kedua layanan setelah rules kedua namespace terpasang. Kegagalan penerapan menghentikan kedua container.
+- [Startup guard](../../apps/frontend/start-policy.sh) menunggu penanda yang cocok dengan boot, awal proses PID 1, dan namespace jaringan. Controller baru melepas kedua layanan setelah rules kedua namespace terpasang. Kegagalan penerapan menghentikan kedua container.
 - UID/GID aplikasi tetap `101:101`, filesystem read-only, capabilities kosong, dan tanpa mount host/socket. Helper root memiliki hanya `NET_ADMIN`, berjalan sementara dengan image ID tetap, lalu dihapus; privilege ini tidak diberikan ke Nginx.
 - Revisi `Jenkinsfile.dev` memeriksa policy sebelum credential database digunakan. Gate infrastruktur memeriksa snapshot kandidat; gate image mengarsipkan hasil runtime dan metadata policy. Tidak ada perubahan pin/job Jenkins live.
 

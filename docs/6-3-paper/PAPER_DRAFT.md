@@ -1,3 +1,5 @@
+> Catatan lokasi: path implementasi dalam snapshot ini mengikuti struktur saat laporan dibuat. Lihat [migrasi struktur](../1-1-application-design/MIGRASI_STRUKTUR_2026-12-14.md) untuk lokasi baru dan validasi terpisah.
+
 # Integrasi Gate Keamanan dan Pengujian Pemulihan pada Aplikasi Reservasi Berbasis Supabase
 
 **Draf bahan paper, belum siap dikumpulkan/publikasi.** Identitas penulis, template

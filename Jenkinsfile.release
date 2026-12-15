@@ -1,0 +1,120 @@
+pipeline {
+    agent { label 'windows-release' }
+
+    options {
+        skipDefaultCheckout()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        timeout(time: 60, unit: 'MINUTES')
+        timestamps()
+    }
+
+    stages {
+        stage('Checkout rilis') {
+            steps {
+                checkout scm
+                script {
+                    def head = bat(returnStdout: true, script: '@echo off\ngit rev-parse HEAD').trim()
+                    def main = bat(returnStdout: true, script: '@echo off\ngit rev-parse refs/remotes/origin/main').trim()
+                    if (!(head ==~ /[a-f0-9]{40}/) || head != main || env.CHANGE_ID) {
+                        error('Rilis hanya menerima HEAD dari origin/main.')
+                    }
+                    env.RELEASE_TAG = "release-${java.util.UUID.randomUUID()}"
+                }
+                dir('reports/dast-release') { deleteDir() }
+            }
+        }
+
+        stage('Source security gates') {
+            steps {
+                bat 'npm.cmd ci --no-audit --no-fund'
+                bat 'npm.cmd run ci:secrets:setup'
+                bat 'npm.cmd run ci:secrets'
+                bat 'npm.cmd run ci:sast:setup'
+                bat 'npm.cmd run ci:sast'
+                bat 'npm.cmd run ci:audit'
+                bat 'npm.cmd --prefix apps/backend ci --no-audit --no-fund'
+                bat 'npm.cmd --prefix apps/backend test'
+            }
+        }
+
+        stage('Build dan scan image rilis') {
+            steps {
+                withCredentials([
+                    string(credentialsId: 'release-prod-supabase-url', variable: 'VITE_SUPABASE_URL'),
+                    string(credentialsId: 'release-prod-supabase-public-key', variable: 'VITE_SUPABASE_ANON_KEY')
+                ]) {
+                    bat 'npm.cmd run ci:infra:setup'
+                    bat 'npm.cmd run docker:scan'
+                }
+                powershell '''
+$ErrorActionPreference = 'Stop'
+foreach ($role in @('frontend', 'backend')) {
+    $file = if ($role -eq 'frontend') { 'identity.json' } else { 'backend-identity.json' }
+    $evidence = Get-Content -Raw -LiteralPath "reports/image/$file" | ConvertFrom-Json
+    if ($evidence.imageScanExitCode -ne 0 -or $evidence.imageId -cnotmatch '^sha256:[a-f0-9]{64}$') { throw 'Bukti image scan tidak valid.' }
+    docker image tag $evidence.imageId "reservasi-${role}:$env:RELEASE_TAG"
+    if ($LASTEXITCODE) { throw 'Tag image hasil scan gagal.' }
+}
+'''
+                bat 'npm.cmd run network:policy:setup'
+                bat 'npm.cmd run ci:dast:setup'
+            }
+        }
+
+        stage('Deploy staging dan uji runtime') {
+            steps {
+                bat 'node devsecops/scripts/4-2-dast/verify-images.mjs candidate'
+                withCredentials([
+                    string(credentialsId: 'release-staging-database-url', variable: 'DATABASE_URL'),
+                    string(credentialsId: 'release-staging-supabase-url', variable: 'SUPABASE_URL'),
+                    string(credentialsId: 'release-prod-supabase-url', variable: 'RELEASE_PROD_SUPABASE_URL'),
+                    string(credentialsId: 'release-staging-supabase-public-key', variable: 'SUPABASE_ANON_KEY')
+                ]) {
+                    powershell '''
+$stagingHost = ([uri]$env:SUPABASE_URL).DnsSafeHost
+$productionHost = ([uri]$env:RELEASE_PROD_SUPABASE_URL).DnsSafeHost
+if (!$stagingHost -or !$productionHost -or $stagingHost -eq $productionHost -or !$env:DATABASE_URL) { throw 'Staging membutuhkan project Supabase terpisah dan credential database uji.' }
+'''
+                    bat 'node devsecops/scripts/3-3-network-cloud/network-policy.mjs up staging'
+                }
+                bat 'node devsecops/scripts/4-2-dast/verify-images.mjs staging'
+                bat 'npm.cmd run ci:dast -- --gateway'
+                withCredentials([
+                    string(credentialsId: 'release-staging-supabase-url', variable: 'SUPABASE_URL'),
+                    string(credentialsId: 'release-staging-supabase-public-key', variable: 'SUPABASE_ANON_KEY'),
+                    string(credentialsId: 'release-staging-dast-accounts', variable: 'DAST_STAGING_ACCOUNTS')
+                ]) {
+                    bat 'node devsecops/scripts/4-2-dast/access.mjs'
+                }
+                bat 'node devsecops/scripts/4-2-dast/verify-images.mjs staging-confirm'
+            }
+        }
+
+        stage('Persetujuan produksi') {
+            steps {
+                input message: 'Promosikan image yang sudah lolos pengujian staging?', ok: 'Promosikan', submitter: 'admin,production-team'
+            }
+        }
+
+        stage('Promosi produksi') {
+            steps {
+                bat 'node devsecops/scripts/4-2-dast/verify-images.mjs promote'
+                withCredentials([
+                    string(credentialsId: 'release-prod-database-url', variable: 'DATABASE_URL'),
+                    string(credentialsId: 'release-prod-supabase-url', variable: 'SUPABASE_URL'),
+                    string(credentialsId: 'release-prod-supabase-public-key', variable: 'SUPABASE_ANON_KEY')
+                ]) {
+                    bat 'node devsecops/scripts/3-3-network-cloud/network-policy.mjs up prod'
+                    bat 'node devsecops/scripts/4-2-dast/verify-images.mjs prod'
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'reports/dast-release/*.json,reports/dast-release/*.txt,reports/image/*summary.json,reports/image/*identity.json', allowEmptyArchive: true
+        }
+    }
+}

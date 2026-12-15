@@ -3,8 +3,8 @@
 Tanggal: **14 Desember 2026, Asia/Jakarta**. Dokumen ini mencatat keputusan
 pengguna, batas implementasi, dan syarat validasi. Inventaris/status hasil uji
 awal disimpan pada [serah terima](../SERAH_TERIMA_2026-12-14.md); perkembangan
-source dan penghalang terbaru ada di [lanjutan blocker](LANJUTAN_BLOCKER_2026-12-14.md).
-Sejarah pekerjaan ada di [status versi 1.4](STATUS_DAN_RENCANA.md).
+source dan penghalang terbaru ada di [lanjutan blocker](./LANJUTAN_BLOCKER_2026-12-14.md).
+Sejarah pekerjaan ada di [status versi 1.4](./STATUS_DAN_RENCANA.md).
 
 ## 1. Keputusan arsitektur pengguna
 
@@ -49,7 +49,7 @@ permanen. Controller di host merender rules dari policy lalu mengirimkannya ke
 
 ## 3. Orkestrasi, jaringan, dan port
 
-Compose lokal: `docker-compose.yml`, project `library-booking-local`.
+Compose lokal: `devsecops/infra/compose/docker-compose.yml`, project `library-booking-local`.
 
 | Network | Anggota lokal | Sifat |
 |---|---|---|
@@ -76,7 +76,7 @@ kembali jika origin deployment berubah.
 
 ## 4. Matriks policy dan batas penegakannya
 
-Policy source saat ini: `security/3-3-network-cloud/network-policy.json`, versi 3.
+Policy source saat ini: `devsecops/security/3-3-network-cloud/network-policy.json`, versi 3.
 `managedServices` mencakup `gateway`, `frontend`, dan `backend`. Versi ini belum
 dipasang pada container aplikasi karena gate image Distroless masih blocked.
 Kolom penegakan di bawah membedakan renderer source dari bukti runtime.
@@ -113,7 +113,7 @@ membuka DNS/internet runtime frontend/gateway demi memperbaiki proses build.
 - `backend-endpoints.mjs`: validasi URL runtime, resolusi IPv4 publik di host,
   dan override `extra_hosts` tanpa credential. Override dipakai hanya saat create.
 
-Semua path di atas relatif terhadap `scripts/3-3-network-cloud/`. Tidak ada
+Semua path di atas relatif terhadap `devsecops/scripts/3-3-network-cloud/`. Tidak ada
 satu file `.nft` statis dengan alamat container permanen. IP ditentukan ulang
 dari Docker inspect, lalu rules dipasang di namespace yang tepat.
 
@@ -140,9 +140,9 @@ Compose di host, memilih satu IPv4 publik per hostname, lalu membuat tiga servic
 Backend menerima pin melalui `/etc/hosts` Docker tanpa membuka DNS runtime.
 Controller memulai container yang tertahan guard, menemukan endpoint bridge,
 memasang rules pada ketiga namespace, menulis upstream, lalu melepaskan guard.
-Script `frontend/start-policy.sh` hanya memulai Nginx ketika marker sesuai boot,
+Script `apps/frontend/start-policy.sh` hanya memulai Nginx ketika marker sesuai boot,
 start time PID 1, serta namespace jaringan saat itu.
-`backend/start-policy.mjs` memakai token yang sama dan menunda impor server,
+`apps/backend/src/start-policy.mjs` memakai token yang sama dan menunda impor server,
 termasuk koneksi database, sampai marker sah. Kegagalan startup/penerapan/verifikasi
 pada perintah `up` menghentikan ketiga service. Implementasi baru belum diaktifkan.
 
@@ -219,7 +219,7 @@ bukan bukti cloud sudah terhubung dengan konfigurasi baru.
 | `docker image ls`, `docker ps -a` | Inventaris tanpa menyalakan aplikasi |
 | `npm.cmd run ci:segmentation` | Validasi Compose/hardening statis |
 | `npm.cmd run test:app` | Tes client/auth/reservasi dan SQL PGlite lokal |
-| `npm.cmd --prefix backend test` | Tes API/logic dengan database lokal |
+| `npm.cmd --prefix apps/backend test` | Tes API/logic dengan database lokal |
 | `npm.cmd run ci:infra` | Scan konfigurasi Dockerfile/Compose |
 | `npm.cmd run docker:scan` | Gate lokal dan build/scan image tanpa startup aplikasi |
 | `npm.cmd run docker:up` | Gate lokal, build/scan, lalu startup controller jika gate lulus |

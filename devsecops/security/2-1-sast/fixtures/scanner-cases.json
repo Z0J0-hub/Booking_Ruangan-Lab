@@ -1,0 +1,167 @@
+{
+  "execution": "Scan these strings only. Never import or execute them.",
+  "cases": [
+    {
+      "scanner": "eslint",
+      "rule": "no-eval",
+      "positive": "eval(input);",
+      "negative": "JSON.parse(input);"
+    },
+    {
+      "scanner": "eslint",
+      "rule": "no-implied-eval",
+      "positive": "setTimeout('run()', 10);",
+      "negative": "setTimeout(() => run(), 10);"
+    },
+    {
+      "scanner": "eslint",
+      "rule": "no-new-func",
+      "positive": "new Function(input);",
+      "negative": "const operation = value => value;"
+    },
+    {
+      "scanner": "eslint",
+      "rule": "no-script-url",
+      "positive": "const link = 'javascript:run()';",
+      "negative": "const link = 'https://example.invalid/';"
+    },
+    {
+      "scanner": "eslint",
+      "rule": "security/detect-child-process",
+      "positive": "import { exec } from 'node:child_process'; export function run(command) { exec(command); }",
+      "negative": "import { execFile } from 'node:child_process'; execFile('tool', ['fixed']);"
+    },
+    {
+      "scanner": "eslint",
+      "rule": "security/detect-disable-mustache-escape",
+      "positive": "template.escapeMarkup = false;",
+      "negative": "template.escapeMarkup = true;"
+    },
+    {
+      "scanner": "eslint",
+      "rule": "security/detect-new-buffer",
+      "positive": "new Buffer(input);",
+      "negative": "Buffer.from(input);"
+    },
+    {
+      "scanner": "eslint",
+      "rule": "security/detect-buffer-noassert",
+      "positive": "buffer.readUInt8(0, true);",
+      "negative": "buffer.readUInt8(0);"
+    },
+    {
+      "scanner": "eslint",
+      "rule": "security/detect-pseudoRandomBytes",
+      "positive": "crypto.pseudoRandomBytes(16);",
+      "negative": "crypto.randomBytes(16);"
+    },
+    {
+      "scanner": "eslint",
+      "rule": "security/detect-unsafe-regex",
+      "positive": "const expression = /(a+)+$/;",
+      "negative": "const expression = /^a+$/;"
+    },
+    {
+      "scanner": "eslint",
+      "rule": "security/detect-bidi-characters",
+      "positive": "export const label = 'BIDI_MARKER';",
+      "negative": "export const label = 'plain';"
+    },
+    {
+      "scanner": "eslint",
+      "rule": "no-restricted-syntax",
+      "positive": "export const view = <div dangerouslySetInnerHTML={{ __html: input }} />;",
+      "negative": "export const view = <div>{input}</div>;"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a01-browser-admin-api",
+      "positive": "client.auth.admin.listUsers();",
+      "negative": "client.auth.getUser();"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a04-disabled-tls",
+      "positive": "process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; client({ rejectUnauthorized: false });",
+      "negative": "client({ rejectUnauthorized: true });"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a08-untrusted-module",
+      "positive": "require(req.query.module);",
+      "negative": "require('node:path');"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a04-weak-hash",
+      "positive": "crypto.createHash('md5'); crypto.createHash('sha1');",
+      "negative": "crypto.createHash('sha256');"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a05-dynamic-eval",
+      "positive": "eval(req.body.code);",
+      "negative": "JSON.parse(req.body.code);"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a05-request-to-shell",
+      "positive": "const command = req.query.command; exec(command);",
+      "negative": "const command = req.query.command; exec('fixed');"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a05-raw-html",
+      "positive": "element.innerHTML = req.query.html;",
+      "negative": "element.textContent = req.query.html;"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a06-client-role-trust",
+      "positive": "if (req.body.role === 'admin') { allow(); }",
+      "negative": "if (verifiedProfile.role === 'admin') { allow(); }"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a07-jwt-without-verification",
+      "positive": "jwt.decode(token); jwt.verify(token, key, { ignoreExpiration: true });",
+      "negative": "jwt.verify(token, key);"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a08-untrusted-deserialization",
+      "positive": "const input = req.body.serialized; serializer.unserialize(input);",
+      "negative": "serializer.unserialize(trustedPayload);"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a09-credential-logging",
+      "positive": "logger.info(req.body.password); logger.info(req.headers.authorization);",
+      "negative": "logger.info('authentication_failed');"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a10-empty-catch",
+      "positive": "try { operation(); } catch (error) { }",
+      "negative": "try { operation(); } catch (error) { throw error; }"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a10-fail-open",
+      "positive": "function access() { try { return authenticate(); } catch (error) { return true; } }",
+      "negative": "function access() { try { return authenticate(); } catch (error) { return false; } }"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a02-reflective-credential-cors",
+      "positive": "cors({ origin: true, credentials: true });",
+      "negative": "cors({ origin: allowedOrigin, credentials: true });"
+    },
+    {
+      "scanner": "semgrep",
+      "rule": "owasp2025-a03-obsolete-buffer",
+      "positive": "new Buffer(128);",
+      "negative": "Buffer.alloc(128);"
+    }
+  ]
+}

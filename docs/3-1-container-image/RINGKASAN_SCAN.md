@@ -1,3 +1,5 @@
+> Catatan lokasi: path implementasi dalam snapshot ini mengikuti struktur saat laporan dibuat. Lihat [migrasi struktur](../1-1-application-design/MIGRASI_STRUKTUR_2026-12-14.md) untuk lokasi baru dan validasi terpisah.
+
 # Ringkasan Scan Container
 
 Sumber: sembilan laporan test-scan*.txt lokal yang dikurasi pada 8 Desember 2026. Ini hasil tersimpan, bukan scan baru. Trivy 0.76.2; total menjumlahkan semua bagian OS dan Node.js dalam tiap laporan. Angka merupakan temuan paket, bukan jumlah CVE unik. UNKNOWN seluruhnya 0.

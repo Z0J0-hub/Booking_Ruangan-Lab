@@ -44,7 +44,7 @@ node {
                         error('Versi pipeline tidak valid.')
                     }
 
-                    bat 'node scripts/pr/cleanup.mjs'
+                    bat 'node devsecops/scripts/pr/cleanup.mjs'
                     dir('reports') {
                         deleteDir()
                     }
@@ -61,11 +61,11 @@ node {
                 stage('Cari PR menuju development atau main') {
                     def code = bat(
                         returnStatus: true,
-                        script: '@echo off\nnode scripts/pr/plan.mjs'
+                        script: '@echo off\nnode devsecops/scripts/pr/plan.mjs'
                     )
                     currentBuild.description = bat(
                         returnStdout: true,
-                        script: '@echo off\nnode scripts/pr/plan.mjs --describe'
+                        script: '@echo off\nnode devsecops/scripts/pr/plan.mjs --describe'
                     ).trim()
 
                     if (code == 3) {
@@ -89,7 +89,7 @@ node {
                 }
 
                 stage('Periksa konflik PR sebelum merge') {
-                    def mergeCode = bat(returnStatus: true, script: '@echo off\nnode scripts/pr/mergeability.mjs')
+                    def mergeCode = bat(returnStatus: true, script: '@echo off\nnode devsecops/scripts/pr/mergeability.mjs')
                     if (mergeCode == 1) {
                         currentBuild.description = (currentBuild.description ?: '') + ' | KONFLIK; belum di-merge'
                         error('PR KONFLIK dengan branch tujuan. Scan dihentikan sebelum merge; lihat reports/pr/mergeability.json.')
@@ -103,6 +103,10 @@ node {
                     bat '''@echo off
 call npm.cmd ci --no-audit --no-fund
 if errorlevel 1 exit /b 1
+call npm.cmd --prefix apps/frontend ci --no-audit --no-fund
+if errorlevel 1 exit /b 1
+call npm.cmd --prefix apps/backend ci --no-audit --no-fund
+if errorlevel 1 exit /b 1
 call npm.cmd run ci:sast:setup
 if errorlevel 1 exit /b 1
 call npm.cmd run ci:infra:setup
@@ -113,7 +117,7 @@ if errorlevel 1 exit /b 1
                 }
 
                 stage('Ambil kode PR') {
-                    bat 'node scripts/pr/check.mjs prepare'
+                    bat 'node devsecops/scripts/pr/check.mjs prepare'
                 }
 
                 stage('Test Least Privilege dan Segmentation') {
@@ -129,33 +133,36 @@ if errorlevel 1 exit /b 1
                 }
 
                 stage('Secret Detection') {
-                    bat 'node scripts/pr/check.mjs secrets'
+                    bat 'node devsecops/scripts/pr/check.mjs secrets'
                 }
 
                 stage('Infrastructure Configuration') {
                     echo 'Memeriksa Dockerfile dengan Trivy serta hardening Compose dan isolasi jaringan dengan policy proyek. Konfigurasi cloud live dan kepatuhan CIS penuh belum diverifikasi.'
-                    bat 'node scripts/pr/check.mjs infra'
+                    bat 'node devsecops/scripts/pr/check.mjs infra'
                 }
 
                 stage('Dependency Audit') {
-                    bat 'node scripts/pr/check.mjs audit'
+                    bat 'node devsecops/scripts/pr/check.mjs audit'
                 }
 
                 stage('SAST OWASP Top 10') {
-                    bat 'node scripts/pr/check.mjs sast'
+                    bat 'node devsecops/scripts/pr/check.mjs sast'
                 }
 
                 stage('Build development') {
-                    bat 'node scripts/pr/check.mjs build'
+                    bat 'node devsecops/scripts/pr/check.mjs build'
                 }
 
                 stage('Container Image Scanning - Trivy') {
-                    echo 'Membangun dan memindai image Nginx Alpine Slim, lalu menguji gateway/frontend serta isolasi tiga lingkungan pada container sementara. Temuan HIGH/CRITICAL, kegagalan segmentation, atau error memblokir pipeline.'
-                    bat '''@echo off
-call npm.cmd run network:policy:setup
-if errorlevel 1 exit /b 1
-node scripts/pr/check.mjs image
-'''
+                    echo 'Gate image frontend/gateway Nginx Alpine Slim memblokir HIGH, CRITICAL, UNKNOWN, dan error scan. Tes segmentasi runtime gateway/frontend berjalan setelah image lolos scan.'
+                    bat 'npm.cmd run network:policy:setup'
+                    bat 'node devsecops/scripts/pr/check.mjs image'
+                }
+
+                stage('Staging PR dan DAST pasif') {
+                    echo 'Menjalankan build frontend gabungan PR pada staging sementara di loopback dan memindai halaman serta asset dengan OWASP ZAP.'
+                    bat 'npm.cmd run ci:dast:setup'
+                    bat 'node devsecops/scripts/pr/check.mjs dast'
                 }
 
                 stage('STRIDE Database') {
@@ -171,23 +178,23 @@ node scripts/pr/check.mjs image
                             'STRIDE_RUNNER_TRUSTED=true',
                             'STRIDE_DB_HOST=aws-0-ap-southeast-1.pooler.supabase.com',
                             'STRIDE_ALLOW_TEST_WRITES=rollback-only',
-                            'STRIDE_CA_FILE=security/certificates/prod-ca-2021.crt'
+                            'STRIDE_CA_FILE=devsecops/security/certificates/prod-ca-2021.crt'
                         ]) {
                             bat '''@echo off
-node scripts/4-1-quality-gates/policy.mjs
+node devsecops/scripts/4-1-quality-gates/policy.mjs
 if errorlevel 1 exit /b 1
-node scripts/pr/check.mjs stride
+node devsecops/scripts/pr/check.mjs stride
 '''
                         }
                     }
                 }
 
                 stage('Simpan hasil PR') {
-                    bat 'node scripts/pr/check.mjs complete'
+                    bat 'node devsecops/scripts/pr/check.mjs complete'
                 }
             } finally {
                 if (selected && fileExists('reports/pr/summary.json')) {
-                    bat 'node scripts/pr/finalize.mjs'
+                    bat 'node devsecops/scripts/pr/finalize.mjs'
                 }
 
                 archiveArtifacts(
@@ -200,6 +207,7 @@ node scripts/pr/check.mjs stride
                         'reports/sast/*',
                         'reports/build/**',
                         'reports/image/summary.*',
+                        'reports/dast/summary.*',
                         'reports/network-cloud/*',
                         'reports/stride/*'
                     ].join(','),
@@ -207,8 +215,8 @@ node scripts/pr/check.mjs stride
                     fingerprint: true
                 )
 
-                if (fileExists('scripts/pr/cleanup.mjs')) {
-                    bat 'node scripts/pr/cleanup.mjs'
+                if (fileExists('devsecops/scripts/pr/cleanup.mjs')) {
+                    bat 'node devsecops/scripts/pr/cleanup.mjs'
                 }
             }
         }

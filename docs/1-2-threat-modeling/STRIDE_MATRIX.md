@@ -18,7 +18,7 @@ konfigurasi dan build tidak membuktikan schema remote sama dengan file SQL.
 Inventaris live yang dibagikan pengguna menunjukkan RLS aktif pada empat tabel,
 delapan policy sesuai rancangan, dan trigger profil/audit/jadwal/updated_at
 terpasang. Ini konfirmasi metadata, belum bukti isi fungsi, grant, atau perilaku
-akses. Runner [tes database](../../supabase/STRIDE_TESTS.md) kini disiapkan dengan
+akses. Runner [tes database](../../database/supabase/STRIDE_TESTS.md) kini disiapkan dengan
 14 skenario. Berdasarkan hasil eksekusi manual yang dibagikan pengguna pada
 10 November 2026, seluruh 14 skenario lolos pada **project Supabase pengujian
 terpisah** dengan `rollback=confirmed`. Ini bukan hasil Jenkins atau bukti
@@ -35,8 +35,8 @@ bahwa konfigurasi project aplikasi utama sama dengan project pengujian.
 | I-02 | Key privileged bocor ke browser atau artifact | Template memakai public key; validator menolak secret/service_role; .env tidak dilacak; Gitleaks memeriksa source kerja | Jalankan ci:secrets; tinjau rule/file/baris; periksa artifact dan konfigurasi publik terpisah | Scanner source tersedia; pemeriksaan riwayat Git dan artifact belum ada; hasil mengikuti laporan setiap run |
 | D-01 | Request berlebihan menghabiskan kapasitas layanan | Pembatasan layanan Supabase bergantung project; tidak ada limiter Express aktif | Review pengaturan rate limit Auth, kebijakan layanan, dan batas query; tes terbatas pada project uji dengan izin | Belum diverifikasi; jangan menganggap limiter versi MySQL berlaku |
 
-Sumber kontrol: [schema instalasi](../../supabase/initial_schema.sql),
-[tes SQL](../../supabase/schema_smoke_test.sql), [modul auth](../../src/features/auth/README.md).
+Sumber kontrol: [schema instalasi](../../database/supabase/baseline/initial_schema.sql),
+[tes SQL](../../database/supabase/tests/schema_smoke_test.sql), [modul auth](../../apps/frontend/src/features/auth/README.md).
 Bentuk role pada versi ini student/admin, bukan user/admin. Tidak ada QR check-in.
 
 ## Urutan validasi

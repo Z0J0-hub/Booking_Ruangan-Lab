@@ -1,0 +1,3718 @@
+{
+  "standard": "OWASP Top 10:2025",
+  "version": 1,
+  "severityMeaning": "CRITICAL/HIGH/MEDIUM/LOW adalah target konteks sintetis yang belum dinilai secara independen. SAFE adalah kontrol negatif. Label tidak berasal dari OWASP atau output severity scanner.",
+  "severityClassificationSupported": false,
+  "source": "https://top10.owasp.org/2025/",
+  "riskRatingReference": "https://community.owasp.org/OWASP_Risk_Rating_Methodology",
+  "proofScope": "Ketepatan deteksi pola dan penerimaan kontrol negatif. Tidak membuktikan akurasi severity, eksploitasi, atau cakupan OWASP penuh.",
+  "levels": [
+    {
+      "id": "CRITICAL",
+      "label": "Critical",
+      "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+      "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+    },
+    {
+      "id": "HIGH",
+      "label": "High",
+      "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+      "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+    },
+    {
+      "id": "MEDIUM",
+      "label": "Medium",
+      "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+      "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+    },
+    {
+      "id": "LOW",
+      "label": "Low",
+      "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+      "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+    },
+    {
+      "id": "SAFE",
+      "label": "Aman",
+      "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+      "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+    }
+  ],
+  "cases": [
+    {
+      "id": "A05-01-CRITICAL",
+      "category": "A05",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-eval",
+      "description": "Evaluasi teks sebagai kode.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-eval/critical.tsx",
+      "sha256": "dbc87020e51474597840664ea565473a8f54455db65da4e95e345f182117bf1c",
+      "expectedRules": {
+        "eslint": [
+          "no-eval"
+        ],
+        "semgrep": [
+          "owasp2025-a05-dynamic-eval"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-01-CRITICAL';\neval(critical_input);\n"
+    },
+    {
+      "id": "A05-01-HIGH",
+      "category": "A05",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-eval",
+      "description": "Evaluasi teks sebagai kode.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-eval/high.tsx",
+      "sha256": "5538c9e6eaea4655b76144d4b898c305e5205789931781f130c1e203f4cb4be1",
+      "expectedRules": {
+        "eslint": [
+          "no-eval"
+        ],
+        "semgrep": [
+          "owasp2025-a05-dynamic-eval"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-01-HIGH';\neval(high_input);\n"
+    },
+    {
+      "id": "A05-01-MEDIUM",
+      "category": "A05",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-eval",
+      "description": "Evaluasi teks sebagai kode.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-eval/medium.tsx",
+      "sha256": "4612301b1b316cae23b3529c1b79c57a4c9a415a94b91b13ba50f6b1dcf5d982",
+      "expectedRules": {
+        "eslint": [
+          "no-eval"
+        ],
+        "semgrep": [
+          "owasp2025-a05-dynamic-eval"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-01-MEDIUM';\neval(medium_input);\n"
+    },
+    {
+      "id": "A05-01-LOW",
+      "category": "A05",
+      "targetSeverity": "LOW",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-eval",
+      "description": "Evaluasi teks sebagai kode.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-eval/low.tsx",
+      "sha256": "3694905bec0efeabfb73d361eab9f6da7e0754c0c4d948492362b4610238cde8",
+      "expectedRules": {
+        "eslint": [
+          "no-eval"
+        ],
+        "semgrep": [
+          "owasp2025-a05-dynamic-eval"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-01-LOW';\neval(low_input);\n"
+    },
+    {
+      "id": "A05-01-SAFE",
+      "category": "A05",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-eval",
+      "description": "Evaluasi teks sebagai kode.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-eval/safe.tsx",
+      "sha256": "f7c4866db6d43a869e0e0ec0b10b06afa59eb63a1963d02cba77cac48899516d",
+      "expectedRules": {
+        "eslint": [
+          "no-eval"
+        ],
+        "semgrep": [
+          "owasp2025-a05-dynamic-eval"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-01-SAFE';\nJSON.parse(safe_input);\n"
+    },
+    {
+      "id": "A05-02-CRITICAL",
+      "category": "A05",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-implied-eval",
+      "description": "Teks sebagai program pada timer.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-implied-eval/critical.tsx",
+      "sha256": "54d6b34d39503aceb2819c20dfdb8126497e0e0b81ed9525c29e725f102f3c95",
+      "expectedRules": {
+        "eslint": [
+          "no-implied-eval"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-02-CRITICAL';\nsetTimeout('run()', 10);\n"
+    },
+    {
+      "id": "A05-02-HIGH",
+      "category": "A05",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-implied-eval",
+      "description": "Teks sebagai program pada timer.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-implied-eval/high.tsx",
+      "sha256": "15bab14e49e07b7674fd77ca5831302fb75031aa05c1323ce277e384f9bbe6a6",
+      "expectedRules": {
+        "eslint": [
+          "no-implied-eval"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-02-HIGH';\nsetTimeout('run()', 10);\n"
+    },
+    {
+      "id": "A05-02-MEDIUM",
+      "category": "A05",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-implied-eval",
+      "description": "Teks sebagai program pada timer.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-implied-eval/medium.tsx",
+      "sha256": "c0994fe485e8da0a7ba5bfc12348867f91d9994d095179b8669e4d4305f8e3ec",
+      "expectedRules": {
+        "eslint": [
+          "no-implied-eval"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-02-MEDIUM';\nsetTimeout('run()', 10);\n"
+    },
+    {
+      "id": "A05-02-LOW",
+      "category": "A05",
+      "targetSeverity": "LOW",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-implied-eval",
+      "description": "Teks sebagai program pada timer.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-implied-eval/low.tsx",
+      "sha256": "226c2e2561d7998dd3e9cd0b10ab89396a8d1c6ae8dd0a078559e8e196d1f191",
+      "expectedRules": {
+        "eslint": [
+          "no-implied-eval"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-02-LOW';\nsetTimeout('run()', 10);\n"
+    },
+    {
+      "id": "A05-02-SAFE",
+      "category": "A05",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-implied-eval",
+      "description": "Teks sebagai program pada timer.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-implied-eval/safe.tsx",
+      "sha256": "3c742a1fb18f5932485ff29eda8d6c2cb50afa184966881b0cf332efaddf2773",
+      "expectedRules": {
+        "eslint": [
+          "no-implied-eval"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-02-SAFE';\nsetTimeout(() => run(), 10);\n"
+    },
+    {
+      "id": "A05-03-CRITICAL",
+      "category": "A05",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-new-func",
+      "description": "Pembuatan fungsi dari teks.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-new-func/critical.tsx",
+      "sha256": "bcf960487c07254f19fd40af83dfa62e159e39f4cdadaa7d7ff02f3df6b1e0be",
+      "expectedRules": {
+        "eslint": [
+          "no-new-func"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-03-CRITICAL';\nnew Function(critical_input);\n"
+    },
+    {
+      "id": "A05-03-HIGH",
+      "category": "A05",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-new-func",
+      "description": "Pembuatan fungsi dari teks.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-new-func/high.tsx",
+      "sha256": "96cf7887c33bd4b1db5725eadb6906533093329e5005af39a3d1944bbcb9a3f4",
+      "expectedRules": {
+        "eslint": [
+          "no-new-func"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-03-HIGH';\nnew Function(high_input);\n"
+    },
+    {
+      "id": "A05-03-MEDIUM",
+      "category": "A05",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-new-func",
+      "description": "Pembuatan fungsi dari teks.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-new-func/medium.tsx",
+      "sha256": "57f42c644d1ea2bbed96ad2ebf8ba31f74f0236b11c8ea0c5a89782733ca717d",
+      "expectedRules": {
+        "eslint": [
+          "no-new-func"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-03-MEDIUM';\nnew Function(medium_input);\n"
+    },
+    {
+      "id": "A05-03-LOW",
+      "category": "A05",
+      "targetSeverity": "LOW",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-new-func",
+      "description": "Pembuatan fungsi dari teks.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-new-func/low.tsx",
+      "sha256": "e34a259f4c9e4be928dc30cd95c84b4671d80fc7dbc11d74e33e6b828568ddc0",
+      "expectedRules": {
+        "eslint": [
+          "no-new-func"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-03-LOW';\nnew Function(low_input);\n"
+    },
+    {
+      "id": "A05-03-SAFE",
+      "category": "A05",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-new-func",
+      "description": "Pembuatan fungsi dari teks.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-new-func/safe.tsx",
+      "sha256": "a45a27f73f1aa2f9fb7b96f257f7155f404f8190e71a17c469d2d3cf3545a634",
+      "expectedRules": {
+        "eslint": [
+          "no-new-func"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-03-SAFE';\nconst operation = value => value;\n"
+    },
+    {
+      "id": "A05-04-CRITICAL",
+      "category": "A05",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-script-url",
+      "description": "URL yang menjalankan JavaScript.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-script-url/critical.tsx",
+      "sha256": "31de6023ab315196937be03fdd7f6c6407ddd6187861e940a6e0a2f99889654f",
+      "expectedRules": {
+        "eslint": [
+          "no-script-url"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-04-CRITICAL';\nconst link = 'javascript:run()';\n"
+    },
+    {
+      "id": "A05-04-HIGH",
+      "category": "A05",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-script-url",
+      "description": "URL yang menjalankan JavaScript.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-script-url/high.tsx",
+      "sha256": "740f7d20549c34a8d6ea2c5d45d3647248c0de57e47969352b60feec93074e79",
+      "expectedRules": {
+        "eslint": [
+          "no-script-url"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-04-HIGH';\nconst link = 'javascript:run()';\n"
+    },
+    {
+      "id": "A05-04-MEDIUM",
+      "category": "A05",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-script-url",
+      "description": "URL yang menjalankan JavaScript.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-script-url/medium.tsx",
+      "sha256": "7f47d7c5e6476c2d1b945a67eddbd793e1af5cfda4681790b628f52bd68c5e7f",
+      "expectedRules": {
+        "eslint": [
+          "no-script-url"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-04-MEDIUM';\nconst link = 'javascript:run()';\n"
+    },
+    {
+      "id": "A05-04-LOW",
+      "category": "A05",
+      "targetSeverity": "LOW",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-script-url",
+      "description": "URL yang menjalankan JavaScript.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-script-url/low.tsx",
+      "sha256": "c7be8e56344f7d6097337b54c87efc6eecc917b8d6b609eec51f3ac8c7f4a042",
+      "expectedRules": {
+        "eslint": [
+          "no-script-url"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-04-LOW';\nconst link = 'javascript:run()';\n"
+    },
+    {
+      "id": "A05-04-SAFE",
+      "category": "A05",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-script-url",
+      "description": "URL yang menjalankan JavaScript.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-script-url/safe.tsx",
+      "sha256": "3f5a201cd3b4c04fcd253f6ce100974efbd9498f9b6cc220855e17500cd2cfb7",
+      "expectedRules": {
+        "eslint": [
+          "no-script-url"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-04-SAFE';\nconst link = 'https://example.invalid/';\n"
+    },
+    {
+      "id": "A05-05-CRITICAL",
+      "category": "A05",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-child-process",
+      "description": "Perintah shell dinamis dari API child_process.exec.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-security-detect-child-process/critical.tsx",
+      "sha256": "0e11d30861092694bc1d172925ab53eabbc182557c4a2d3ecfaa09f23430a340",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-child-process"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-05-CRITICAL';\nimport { exec } from 'node:child_process'; export function run(critical_command) { exec(critical_command); }\n"
+    },
+    {
+      "id": "A05-05-HIGH",
+      "category": "A05",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-child-process",
+      "description": "Perintah shell dinamis dari API child_process.exec.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-security-detect-child-process/high.tsx",
+      "sha256": "24a836d6614ace5d9bcef953843c98fb512d03d0972119712c3b0c2540938ec9",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-child-process"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-05-HIGH';\nimport { exec } from 'node:child_process'; export function run(high_command) { exec(high_command); }\n"
+    },
+    {
+      "id": "A05-05-MEDIUM",
+      "category": "A05",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-child-process",
+      "description": "Perintah shell dinamis dari API child_process.exec.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-security-detect-child-process/medium.tsx",
+      "sha256": "462db7bc9f9514036b83a761490dd704ff8031b4180d0d0dc313587e3a87ceb2",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-child-process"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-05-MEDIUM';\nimport { exec } from 'node:child_process'; export function run(medium_command) { exec(medium_command); }\n"
+    },
+    {
+      "id": "A05-05-LOW",
+      "category": "A05",
+      "targetSeverity": "LOW",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-child-process",
+      "description": "Perintah shell dinamis dari API child_process.exec.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-security-detect-child-process/low.tsx",
+      "sha256": "73d15c6d2a43c1bb7e279ba9c6a551d582dc18d1d298c0b4c78d1f921ff278c0",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-child-process"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-05-LOW';\nimport { exec } from 'node:child_process'; export function run(low_command) { exec(low_command); }\n"
+    },
+    {
+      "id": "A05-05-SAFE",
+      "category": "A05",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-child-process",
+      "description": "Perintah shell dinamis dari API child_process.exec.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-security-detect-child-process/safe.tsx",
+      "sha256": "d2a123cd1f45fdca6beb2b189ba4f637995b9cd89273dda1421bb54dd98a8cd8",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-child-process"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-05-SAFE';\nimport { execFile } from 'node:child_process'; execFile('tool', ['fixed']);\n"
+    },
+    {
+      "id": "A05-06-CRITICAL",
+      "category": "A05",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-disable-mustache-escape",
+      "description": "Penonaktifan escapeMarkup pada template.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-security-detect-disable-mustache-escape/critical.tsx",
+      "sha256": "6c28e1cb8c7a4da74bc3ce2a72e5f66905c8041b504299a87b22329b0b596121",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-disable-mustache-escape"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-06-CRITICAL';\ncritical_template.escapeMarkup = false;\n"
+    },
+    {
+      "id": "A05-06-HIGH",
+      "category": "A05",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-disable-mustache-escape",
+      "description": "Penonaktifan escapeMarkup pada template.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-security-detect-disable-mustache-escape/high.tsx",
+      "sha256": "bc24a3093eedbaec5867efb5c49eabff68f741ed8567dd2ed22c2a526d1ba3ec",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-disable-mustache-escape"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-06-HIGH';\nhigh_template.escapeMarkup = false;\n"
+    },
+    {
+      "id": "A05-06-MEDIUM",
+      "category": "A05",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-disable-mustache-escape",
+      "description": "Penonaktifan escapeMarkup pada template.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-security-detect-disable-mustache-escape/medium.tsx",
+      "sha256": "b4a8751f89c04d14dfb23ae6320fe2f240ea864883eb0eae4209b5c79ec9ff4b",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-disable-mustache-escape"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-06-MEDIUM';\nmedium_template.escapeMarkup = false;\n"
+    },
+    {
+      "id": "A05-06-LOW",
+      "category": "A05",
+      "targetSeverity": "LOW",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-disable-mustache-escape",
+      "description": "Penonaktifan escapeMarkup pada template.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-security-detect-disable-mustache-escape/low.tsx",
+      "sha256": "ba59a0cc3d211f3006cfa942cfbe8efe816fa98c8b3cdc701f013990e88dde89",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-disable-mustache-escape"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-06-LOW';\nlow_template.escapeMarkup = false;\n"
+    },
+    {
+      "id": "A05-06-SAFE",
+      "category": "A05",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-disable-mustache-escape",
+      "description": "Penonaktifan escapeMarkup pada template.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-security-detect-disable-mustache-escape/safe.tsx",
+      "sha256": "a913cd5f310b7b524c74a5adf1b140ec6b020ae08b35c9a2fccb39a5e0ff5928",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-disable-mustache-escape"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-06-SAFE';\nsafe_template.escapeMarkup = true;\n"
+    },
+    {
+      "id": "A03-07-CRITICAL",
+      "category": "A03",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-new-buffer",
+      "description": "Konstruktor Buffer usang dengan argumen nonliteral.",
+      "context": "Penggunaan fungsi Buffer usang; tidak menguji paket rentan atau supply chain penuh.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A03/eslint-security-detect-new-buffer/critical.tsx",
+      "sha256": "9afe8f4a6ce2a0ba451198f6faa8ccad2974b03a0108d05dfe79057b88e4bfdc",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-new-buffer"
+        ],
+        "semgrep": [
+          "owasp2025-a03-obsolete-buffer"
+        ]
+      },
+      "code": "export const scenarioId = 'A03-07-CRITICAL';\nnew Buffer(critical_input);\n"
+    },
+    {
+      "id": "A03-07-HIGH",
+      "category": "A03",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-new-buffer",
+      "description": "Konstruktor Buffer usang dengan argumen nonliteral.",
+      "context": "Penggunaan fungsi Buffer usang; tidak menguji paket rentan atau supply chain penuh.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A03/eslint-security-detect-new-buffer/high.tsx",
+      "sha256": "fab633c5ee96e15d5261d0f9697e4cc54f87ac845053c54af31d496f9a9be15e",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-new-buffer"
+        ],
+        "semgrep": [
+          "owasp2025-a03-obsolete-buffer"
+        ]
+      },
+      "code": "export const scenarioId = 'A03-07-HIGH';\nnew Buffer(high_input);\n"
+    },
+    {
+      "id": "A03-07-MEDIUM",
+      "category": "A03",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-new-buffer",
+      "description": "Konstruktor Buffer usang dengan argumen nonliteral.",
+      "context": "Penggunaan fungsi Buffer usang; tidak menguji paket rentan atau supply chain penuh.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A03/eslint-security-detect-new-buffer/medium.tsx",
+      "sha256": "f0929260b3e67fba73c2654eb4dca68dade44851b64bb298284ad43a2219b8f1",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-new-buffer"
+        ],
+        "semgrep": [
+          "owasp2025-a03-obsolete-buffer"
+        ]
+      },
+      "code": "export const scenarioId = 'A03-07-MEDIUM';\nnew Buffer(medium_input);\n"
+    },
+    {
+      "id": "A03-07-LOW",
+      "category": "A03",
+      "targetSeverity": "LOW",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-new-buffer",
+      "description": "Konstruktor Buffer usang dengan argumen nonliteral.",
+      "context": "Penggunaan fungsi Buffer usang; tidak menguji paket rentan atau supply chain penuh.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A03/eslint-security-detect-new-buffer/low.tsx",
+      "sha256": "2dea6a3bce37bc411dfdc7e863a3c2694227f3e4cd7240c8c02b9482bfbbd10b",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-new-buffer"
+        ],
+        "semgrep": [
+          "owasp2025-a03-obsolete-buffer"
+        ]
+      },
+      "code": "export const scenarioId = 'A03-07-LOW';\nnew Buffer(low_input);\n"
+    },
+    {
+      "id": "A03-07-SAFE",
+      "category": "A03",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-new-buffer",
+      "description": "Konstruktor Buffer usang dengan argumen nonliteral.",
+      "context": "Penggunaan fungsi Buffer usang; tidak menguji paket rentan atau supply chain penuh.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A03/eslint-security-detect-new-buffer/safe.tsx",
+      "sha256": "5c848dc8c1a60a200b149a7aa37c44901ba88dc8a7e3442e9f34b99f23b57cb9",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-new-buffer"
+        ],
+        "semgrep": [
+          "owasp2025-a03-obsolete-buffer"
+        ]
+      },
+      "code": "export const scenarioId = 'A03-07-SAFE';\nBuffer.from(safe_input);\n"
+    },
+    {
+      "id": "A10-08-CRITICAL",
+      "category": "A10",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-buffer-noassert",
+      "description": "Flag noAssert pada API Buffer lama.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Pemeriksaan API legacy; flag ini tidak membuktikan bypass batas pada Node modern.",
+      "file": "severity/A10/eslint-security-detect-buffer-noassert/critical.tsx",
+      "sha256": "2e251a0bfa9e73a1aac8184102fd0330491e83c1e07630876123015e511e0364",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-buffer-noassert"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A10-08-CRITICAL';\ncritical_buffer.readUInt8(0, true);\n"
+    },
+    {
+      "id": "A10-08-HIGH",
+      "category": "A10",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-buffer-noassert",
+      "description": "Flag noAssert pada API Buffer lama.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Pemeriksaan API legacy; flag ini tidak membuktikan bypass batas pada Node modern.",
+      "file": "severity/A10/eslint-security-detect-buffer-noassert/high.tsx",
+      "sha256": "678ec4bb821b4cd0e7dcbe6054a56dcb03940e45523404c3f6cc47e0781b5832",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-buffer-noassert"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A10-08-HIGH';\nhigh_buffer.readUInt8(0, true);\n"
+    },
+    {
+      "id": "A10-08-MEDIUM",
+      "category": "A10",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-buffer-noassert",
+      "description": "Flag noAssert pada API Buffer lama.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Pemeriksaan API legacy; flag ini tidak membuktikan bypass batas pada Node modern.",
+      "file": "severity/A10/eslint-security-detect-buffer-noassert/medium.tsx",
+      "sha256": "447b3feac21dc784988d7b8386381f0638cb2a65290dbf119ff5c0c2d61a2fda",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-buffer-noassert"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A10-08-MEDIUM';\nmedium_buffer.readUInt8(0, true);\n"
+    },
+    {
+      "id": "A10-08-LOW",
+      "category": "A10",
+      "targetSeverity": "LOW",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-buffer-noassert",
+      "description": "Flag noAssert pada API Buffer lama.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Pemeriksaan API legacy; flag ini tidak membuktikan bypass batas pada Node modern.",
+      "file": "severity/A10/eslint-security-detect-buffer-noassert/low.tsx",
+      "sha256": "5c0394caac9a3f11064089a84d2b70c49aa2f066b69da275cddbe9a1b10fedad",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-buffer-noassert"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A10-08-LOW';\nlow_buffer.readUInt8(0, true);\n"
+    },
+    {
+      "id": "A10-08-SAFE",
+      "category": "A10",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-buffer-noassert",
+      "description": "Flag noAssert pada API Buffer lama.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "contextual",
+      "limitation": "Pemeriksaan API legacy; flag ini tidak membuktikan bypass batas pada Node modern.",
+      "file": "severity/A10/eslint-security-detect-buffer-noassert/safe.tsx",
+      "sha256": "f878fe9020a9cdc47d6214e60a22ff2c3acf42f6c794f99f7df9d566ea889707",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-buffer-noassert"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A10-08-SAFE';\nsafe_buffer.readUInt8(0);\n"
+    },
+    {
+      "id": "A04-09-CRITICAL",
+      "category": "A04",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-pseudoRandomBytes",
+      "description": "Penggunaan nama API crypto.pseudoRandomBytes.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Indikator API legacy untuk ditinjau; tidak membuktikan kelemahan generator pada runtime Node yang dipakai.",
+      "file": "severity/A04/eslint-security-detect-pseudoRandomBytes/critical.tsx",
+      "sha256": "2a1796904ce840a0bb97c2c8b5a10a811e8e9254293d186c05284e1f9a113e00",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-pseudoRandomBytes"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A04-09-CRITICAL';\ncritical_crypto.pseudoRandomBytes(16);\n"
+    },
+    {
+      "id": "A04-09-HIGH",
+      "category": "A04",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-pseudoRandomBytes",
+      "description": "Penggunaan nama API crypto.pseudoRandomBytes.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Indikator API legacy untuk ditinjau; tidak membuktikan kelemahan generator pada runtime Node yang dipakai.",
+      "file": "severity/A04/eslint-security-detect-pseudoRandomBytes/high.tsx",
+      "sha256": "44b55b6472785dd1577e0bcc0044bafd478e29999769ec302ce29e6a46163622",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-pseudoRandomBytes"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A04-09-HIGH';\nhigh_crypto.pseudoRandomBytes(16);\n"
+    },
+    {
+      "id": "A04-09-MEDIUM",
+      "category": "A04",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-pseudoRandomBytes",
+      "description": "Penggunaan nama API crypto.pseudoRandomBytes.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Indikator API legacy untuk ditinjau; tidak membuktikan kelemahan generator pada runtime Node yang dipakai.",
+      "file": "severity/A04/eslint-security-detect-pseudoRandomBytes/medium.tsx",
+      "sha256": "0b51c3472f0d6bacabc07695c7f7e7f889bd0eff68a95d67da60472279cfaa72",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-pseudoRandomBytes"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A04-09-MEDIUM';\nmedium_crypto.pseudoRandomBytes(16);\n"
+    },
+    {
+      "id": "A04-09-LOW",
+      "category": "A04",
+      "targetSeverity": "LOW",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-pseudoRandomBytes",
+      "description": "Penggunaan nama API crypto.pseudoRandomBytes.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Indikator API legacy untuk ditinjau; tidak membuktikan kelemahan generator pada runtime Node yang dipakai.",
+      "file": "severity/A04/eslint-security-detect-pseudoRandomBytes/low.tsx",
+      "sha256": "0d7a9ee010f9e8aa5e3a9b36b328782c53f3a41443441b47d4b60a0e832d8a46",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-pseudoRandomBytes"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A04-09-LOW';\nlow_crypto.pseudoRandomBytes(16);\n"
+    },
+    {
+      "id": "A04-09-SAFE",
+      "category": "A04",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-pseudoRandomBytes",
+      "description": "Penggunaan nama API crypto.pseudoRandomBytes.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "contextual",
+      "limitation": "Indikator API legacy untuk ditinjau; tidak membuktikan kelemahan generator pada runtime Node yang dipakai.",
+      "file": "severity/A04/eslint-security-detect-pseudoRandomBytes/safe.tsx",
+      "sha256": "2cfd66aa6593e442442fdd9841bcb3d570c3d0de7622706ff7d7a6af9a010db1",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-pseudoRandomBytes"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A04-09-SAFE';\nsafe_crypto.randomBytes(16);\n"
+    },
+    {
+      "id": "A10-10-CRITICAL",
+      "category": "A10",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-unsafe-regex",
+      "description": "Regex dengan potensi pemborosan waktu pemrosesan.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Pemetaan konteks exhaustion akibat input abnormal ke A10; CWE-1333 bukan entri langsung daftar CWE A10. Perlu review, bukan bukti eksploitasi.",
+      "file": "severity/A10/eslint-security-detect-unsafe-regex/critical.tsx",
+      "sha256": "8c91fe5ef1f2423499817eb6ef7c1fe8ee2e97cb6e128b3c98f09437b39c37f7",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-unsafe-regex"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A10-10-CRITICAL';\nconst critical_expression = /(a+)+$/;\n"
+    },
+    {
+      "id": "A10-10-HIGH",
+      "category": "A10",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-unsafe-regex",
+      "description": "Regex dengan potensi pemborosan waktu pemrosesan.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Pemetaan konteks exhaustion akibat input abnormal ke A10; CWE-1333 bukan entri langsung daftar CWE A10. Perlu review, bukan bukti eksploitasi.",
+      "file": "severity/A10/eslint-security-detect-unsafe-regex/high.tsx",
+      "sha256": "da88b131919572652f40b9212b491a22100e3f91f4d2cd3801245752da2d0f76",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-unsafe-regex"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A10-10-HIGH';\nconst high_expression = /(a+)+$/;\n"
+    },
+    {
+      "id": "A10-10-MEDIUM",
+      "category": "A10",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-unsafe-regex",
+      "description": "Regex dengan potensi pemborosan waktu pemrosesan.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Pemetaan konteks exhaustion akibat input abnormal ke A10; CWE-1333 bukan entri langsung daftar CWE A10. Perlu review, bukan bukti eksploitasi.",
+      "file": "severity/A10/eslint-security-detect-unsafe-regex/medium.tsx",
+      "sha256": "a8ef2ca2d3bff54b2a7f63abf3e3a709d87dfb505559117ef5d547a6217e9430",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-unsafe-regex"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A10-10-MEDIUM';\nconst medium_expression = /(a+)+$/;\n"
+    },
+    {
+      "id": "A10-10-LOW",
+      "category": "A10",
+      "targetSeverity": "LOW",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-unsafe-regex",
+      "description": "Regex dengan potensi pemborosan waktu pemrosesan.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Pemetaan konteks exhaustion akibat input abnormal ke A10; CWE-1333 bukan entri langsung daftar CWE A10. Perlu review, bukan bukti eksploitasi.",
+      "file": "severity/A10/eslint-security-detect-unsafe-regex/low.tsx",
+      "sha256": "a63225274ee9c22911814f4182b5dbb75332b5b61aa5bdc7b962f1837c59301a",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-unsafe-regex"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A10-10-LOW';\nconst low_expression = /(a+)+$/;\n"
+    },
+    {
+      "id": "A10-10-SAFE",
+      "category": "A10",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-unsafe-regex",
+      "description": "Regex dengan potensi pemborosan waktu pemrosesan.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "contextual",
+      "limitation": "Pemetaan konteks exhaustion akibat input abnormal ke A10; CWE-1333 bukan entri langsung daftar CWE A10. Perlu review, bukan bukti eksploitasi.",
+      "file": "severity/A10/eslint-security-detect-unsafe-regex/safe.tsx",
+      "sha256": "2312621494a927f2f6bb4b39a8e5401da91fa2f519570251f971f81c3e4c254f",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-unsafe-regex"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A10-10-SAFE';\nconst safe_expression = /^a+$/;\n"
+    },
+    {
+      "id": "A08-11-CRITICAL",
+      "category": "A08",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-bidi-characters",
+      "description": "Karakter bidi yang dapat menyamarkan tampilan kode.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Mendukung review integritas kode; karakter bidi saja belum membuktikan kode berbahaya atau kegagalan integritas artifact.",
+      "file": "severity/A08/eslint-security-detect-bidi-characters/critical.tsx",
+      "sha256": "cccc0c35c4e9444d4089f537d5a35ed282a5fb884e58116487ea1cd10c853630",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-bidi-characters"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A08-11-CRITICAL';\nexport const label = '‮';\n"
+    },
+    {
+      "id": "A08-11-HIGH",
+      "category": "A08",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-bidi-characters",
+      "description": "Karakter bidi yang dapat menyamarkan tampilan kode.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Mendukung review integritas kode; karakter bidi saja belum membuktikan kode berbahaya atau kegagalan integritas artifact.",
+      "file": "severity/A08/eslint-security-detect-bidi-characters/high.tsx",
+      "sha256": "087f366430aeeabcb77dd9ad33c3b2fb9c3ef2152f69924fed9fc36bb3d82ca6",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-bidi-characters"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A08-11-HIGH';\nexport const label = '‮';\n"
+    },
+    {
+      "id": "A08-11-MEDIUM",
+      "category": "A08",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-bidi-characters",
+      "description": "Karakter bidi yang dapat menyamarkan tampilan kode.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Mendukung review integritas kode; karakter bidi saja belum membuktikan kode berbahaya atau kegagalan integritas artifact.",
+      "file": "severity/A08/eslint-security-detect-bidi-characters/medium.tsx",
+      "sha256": "2474df6c8f980ce9ec95e582bbfad27b663c724694c924270c54dea6d294a609",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-bidi-characters"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A08-11-MEDIUM';\nexport const label = '‮';\n"
+    },
+    {
+      "id": "A08-11-LOW",
+      "category": "A08",
+      "targetSeverity": "LOW",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-bidi-characters",
+      "description": "Karakter bidi yang dapat menyamarkan tampilan kode.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "contextual",
+      "limitation": "Mendukung review integritas kode; karakter bidi saja belum membuktikan kode berbahaya atau kegagalan integritas artifact.",
+      "file": "severity/A08/eslint-security-detect-bidi-characters/low.tsx",
+      "sha256": "e513bf697721b2b89e130e007d13d199b1273cbe85fb29b1cd9bf282e3298c76",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-bidi-characters"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A08-11-LOW';\nexport const label = '‮';\n"
+    },
+    {
+      "id": "A08-11-SAFE",
+      "category": "A08",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "eslint",
+      "primaryRule": "security/detect-bidi-characters",
+      "description": "Karakter bidi yang dapat menyamarkan tampilan kode.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "contextual",
+      "limitation": "Mendukung review integritas kode; karakter bidi saja belum membuktikan kode berbahaya atau kegagalan integritas artifact.",
+      "file": "severity/A08/eslint-security-detect-bidi-characters/safe.tsx",
+      "sha256": "0d0061c81948d53e917223e30fca0b72b55b781891c6e47b00e4da4cecd8a398",
+      "expectedRules": {
+        "eslint": [
+          "security/detect-bidi-characters"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A08-11-SAFE';\nexport const label = 'plain';\n"
+    },
+    {
+      "id": "A05-12-CRITICAL",
+      "category": "A05",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-restricted-syntax",
+      "description": "Penyisipan HTML mentah pada JSX React.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-restricted-syntax/critical.tsx",
+      "sha256": "872198ba9a2e6b799092fe23b5afc305cfd3021a503ba3bb036c4da6730179a0",
+      "expectedRules": {
+        "eslint": [
+          "no-restricted-syntax"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-12-CRITICAL';\nexport const critical_view = <div dangerouslySetInnerHTML={{ __html: critical_input }} />;\n"
+    },
+    {
+      "id": "A05-12-HIGH",
+      "category": "A05",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-restricted-syntax",
+      "description": "Penyisipan HTML mentah pada JSX React.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-restricted-syntax/high.tsx",
+      "sha256": "77ac646b296f5a20410ad7c58fd9b2ac8ef35854e17241f642bcf27cd8cb88e5",
+      "expectedRules": {
+        "eslint": [
+          "no-restricted-syntax"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-12-HIGH';\nexport const high_view = <div dangerouslySetInnerHTML={{ __html: high_input }} />;\n"
+    },
+    {
+      "id": "A05-12-MEDIUM",
+      "category": "A05",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-restricted-syntax",
+      "description": "Penyisipan HTML mentah pada JSX React.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-restricted-syntax/medium.tsx",
+      "sha256": "df83b7210836005d6c6d170e4b8e7af08cede5c963906264f61fbfcbf1e3f8ec",
+      "expectedRules": {
+        "eslint": [
+          "no-restricted-syntax"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-12-MEDIUM';\nexport const medium_view = <div dangerouslySetInnerHTML={{ __html: medium_input }} />;\n"
+    },
+    {
+      "id": "A05-12-LOW",
+      "category": "A05",
+      "targetSeverity": "LOW",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-restricted-syntax",
+      "description": "Penyisipan HTML mentah pada JSX React.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-restricted-syntax/low.tsx",
+      "sha256": "db577b5ad55a354d146c3bdecb59a8224fa7bd7da4c49f39b163f8c3e04270d7",
+      "expectedRules": {
+        "eslint": [
+          "no-restricted-syntax"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-12-LOW';\nexport const low_view = <div dangerouslySetInnerHTML={{ __html: low_input }} />;\n"
+    },
+    {
+      "id": "A05-12-SAFE",
+      "category": "A05",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "eslint",
+      "primaryRule": "no-restricted-syntax",
+      "description": "Penyisipan HTML mentah pada JSX React.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau.",
+      "file": "severity/A05/eslint-no-restricted-syntax/safe.tsx",
+      "sha256": "2829fc045e0de273bd75872dfbc2da29ee379c00daa4f191d806efbdfb00dd09",
+      "expectedRules": {
+        "eslint": [
+          "no-restricted-syntax"
+        ],
+        "semgrep": []
+      },
+      "code": "export const scenarioId = 'A05-12-SAFE';\nexport const safe_view = <div>{safe_input}</div>;\n"
+    },
+    {
+      "id": "A01-13-CRITICAL",
+      "category": "A01",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a01-browser-admin-api",
+      "description": "Privileged Auth admin API must not be used from browser source.",
+      "context": "Akses API administrasi dari browser dan batas hak pengguna.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "API admin browser, bukan bukti izin API/RLS keseluruhan.",
+      "file": "severity/A01/semgrep-owasp2025-a01-browser-admin-api/critical.tsx",
+      "sha256": "6ff591da8519bf9ab9d16a798eac8e8b66a74c6235dd7088478d34f75a1d4ad0",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a01-browser-admin-api"
+        ]
+      },
+      "code": "export const scenarioId = 'A01-13-CRITICAL';\ncritical_client.auth.admin.listUsers();\n"
+    },
+    {
+      "id": "A01-13-HIGH",
+      "category": "A01",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a01-browser-admin-api",
+      "description": "Privileged Auth admin API must not be used from browser source.",
+      "context": "Akses API administrasi dari browser dan batas hak pengguna.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "API admin browser, bukan bukti izin API/RLS keseluruhan.",
+      "file": "severity/A01/semgrep-owasp2025-a01-browser-admin-api/high.tsx",
+      "sha256": "aed5e96eabc5fcb22600160e2fa2183f4966e58997ffcd5fa593defdc78d5af7",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a01-browser-admin-api"
+        ]
+      },
+      "code": "export const scenarioId = 'A01-13-HIGH';\nhigh_client.auth.admin.listUsers();\n"
+    },
+    {
+      "id": "A01-13-MEDIUM",
+      "category": "A01",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a01-browser-admin-api",
+      "description": "Privileged Auth admin API must not be used from browser source.",
+      "context": "Akses API administrasi dari browser dan batas hak pengguna.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "API admin browser, bukan bukti izin API/RLS keseluruhan.",
+      "file": "severity/A01/semgrep-owasp2025-a01-browser-admin-api/medium.tsx",
+      "sha256": "affc8b67b64d2e0071f74eff643e47c0072122dd6254f86f932b52eb46873ba4",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a01-browser-admin-api"
+        ]
+      },
+      "code": "export const scenarioId = 'A01-13-MEDIUM';\nmedium_client.auth.admin.listUsers();\n"
+    },
+    {
+      "id": "A01-13-LOW",
+      "category": "A01",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a01-browser-admin-api",
+      "description": "Privileged Auth admin API must not be used from browser source.",
+      "context": "Akses API administrasi dari browser dan batas hak pengguna.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "API admin browser, bukan bukti izin API/RLS keseluruhan.",
+      "file": "severity/A01/semgrep-owasp2025-a01-browser-admin-api/low.tsx",
+      "sha256": "24c18c527e4eb5fbba32859157b8dce9cfe0f46c147bc8be490856bd013986c8",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a01-browser-admin-api"
+        ]
+      },
+      "code": "export const scenarioId = 'A01-13-LOW';\nlow_client.auth.admin.listUsers();\n"
+    },
+    {
+      "id": "A01-13-SAFE",
+      "category": "A01",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a01-browser-admin-api",
+      "description": "Privileged Auth admin API must not be used from browser source.",
+      "context": "Akses API administrasi dari browser dan batas hak pengguna.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "API admin browser, bukan bukti izin API/RLS keseluruhan.",
+      "file": "severity/A01/semgrep-owasp2025-a01-browser-admin-api/safe.tsx",
+      "sha256": "46600d41b3ce3f61389d51ddb91827e1c7124bf3956b3f39e9c4897d76bca817",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a01-browser-admin-api"
+        ]
+      },
+      "code": "export const scenarioId = 'A01-13-SAFE';\nsafe_client.auth.getUser();\n"
+    },
+    {
+      "id": "A04-14-CRITICAL",
+      "category": "A04",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a04-disabled-tls",
+      "description": "TLS certificate verification must not be disabled.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pola penonaktifan verifikasi sertifikat; tidak menguji handshake TLS aktual.",
+      "file": "severity/A04/semgrep-owasp2025-a04-disabled-tls/critical.tsx",
+      "sha256": "79c4d6fee1a5497b170f45e64d988e96630be972529d5820473e332b2fe76f4e",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a04-disabled-tls"
+        ]
+      },
+      "code": "export const scenarioId = 'A04-14-CRITICAL';\nprocess.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; critical_client({ rejectUnauthorized: false });\n"
+    },
+    {
+      "id": "A04-14-HIGH",
+      "category": "A04",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a04-disabled-tls",
+      "description": "TLS certificate verification must not be disabled.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pola penonaktifan verifikasi sertifikat; tidak menguji handshake TLS aktual.",
+      "file": "severity/A04/semgrep-owasp2025-a04-disabled-tls/high.tsx",
+      "sha256": "d2562fdc44954451592e96224af496200fbf09a4623f430a9dc5c78458d028d4",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a04-disabled-tls"
+        ]
+      },
+      "code": "export const scenarioId = 'A04-14-HIGH';\nprocess.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; high_client({ rejectUnauthorized: false });\n"
+    },
+    {
+      "id": "A04-14-MEDIUM",
+      "category": "A04",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a04-disabled-tls",
+      "description": "TLS certificate verification must not be disabled.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pola penonaktifan verifikasi sertifikat; tidak menguji handshake TLS aktual.",
+      "file": "severity/A04/semgrep-owasp2025-a04-disabled-tls/medium.tsx",
+      "sha256": "5c4918dc8b682ba04fec01f042e7db0e9dfe5f95990dd4afc3ac4299d2800241",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a04-disabled-tls"
+        ]
+      },
+      "code": "export const scenarioId = 'A04-14-MEDIUM';\nprocess.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; medium_client({ rejectUnauthorized: false });\n"
+    },
+    {
+      "id": "A04-14-LOW",
+      "category": "A04",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a04-disabled-tls",
+      "description": "TLS certificate verification must not be disabled.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pola penonaktifan verifikasi sertifikat; tidak menguji handshake TLS aktual.",
+      "file": "severity/A04/semgrep-owasp2025-a04-disabled-tls/low.tsx",
+      "sha256": "30e3ed2c64f67ceab56ba2952fbbca24231c03fea217a332f0a58731113f7780",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a04-disabled-tls"
+        ]
+      },
+      "code": "export const scenarioId = 'A04-14-LOW';\nprocess.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; low_client({ rejectUnauthorized: false });\n"
+    },
+    {
+      "id": "A04-14-SAFE",
+      "category": "A04",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a04-disabled-tls",
+      "description": "TLS certificate verification must not be disabled.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Pola penonaktifan verifikasi sertifikat; tidak menguji handshake TLS aktual.",
+      "file": "severity/A04/semgrep-owasp2025-a04-disabled-tls/safe.tsx",
+      "sha256": "981581ec4fb999376f2d1cb1eaf5ab282213b303aba325ad7454d30afadf0b39",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a04-disabled-tls"
+        ]
+      },
+      "code": "export const scenarioId = 'A04-14-SAFE';\nsafe_client({ rejectUnauthorized: true });\n"
+    },
+    {
+      "id": "A08-15-CRITICAL",
+      "category": "A08",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a08-untrusted-module",
+      "description": "Do not load modules selected by request data.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pemuatan modul dari bentuk input request tertentu.",
+      "file": "severity/A08/semgrep-owasp2025-a08-untrusted-module/critical.tsx",
+      "sha256": "4f880cda6f1a08f8a47af2b653fd619d58f24c4e4829ffd2a65bbfe84557c152",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a08-untrusted-module"
+        ]
+      },
+      "code": "export const scenarioId = 'A08-15-CRITICAL';\nrequire(critical_req.query.module);\n"
+    },
+    {
+      "id": "A08-15-HIGH",
+      "category": "A08",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a08-untrusted-module",
+      "description": "Do not load modules selected by request data.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pemuatan modul dari bentuk input request tertentu.",
+      "file": "severity/A08/semgrep-owasp2025-a08-untrusted-module/high.tsx",
+      "sha256": "848c76109079249a3697acf2723472925f7e3fc4585fdb80a0849cdad43521a8",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a08-untrusted-module"
+        ]
+      },
+      "code": "export const scenarioId = 'A08-15-HIGH';\nrequire(high_req.query.module);\n"
+    },
+    {
+      "id": "A08-15-MEDIUM",
+      "category": "A08",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a08-untrusted-module",
+      "description": "Do not load modules selected by request data.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pemuatan modul dari bentuk input request tertentu.",
+      "file": "severity/A08/semgrep-owasp2025-a08-untrusted-module/medium.tsx",
+      "sha256": "02cca2f3269cd8b6d718bb6c2e648a820e0cb53b2f13e0d474d4f8e4ce655c9d",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a08-untrusted-module"
+        ]
+      },
+      "code": "export const scenarioId = 'A08-15-MEDIUM';\nrequire(medium_req.query.module);\n"
+    },
+    {
+      "id": "A08-15-LOW",
+      "category": "A08",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a08-untrusted-module",
+      "description": "Do not load modules selected by request data.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pemuatan modul dari bentuk input request tertentu.",
+      "file": "severity/A08/semgrep-owasp2025-a08-untrusted-module/low.tsx",
+      "sha256": "76277f669de3ed2122bc69feffe4fd12fd428c07456eb62c6542051ece4ef18c",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a08-untrusted-module"
+        ]
+      },
+      "code": "export const scenarioId = 'A08-15-LOW';\nrequire(low_req.query.module);\n"
+    },
+    {
+      "id": "A08-15-SAFE",
+      "category": "A08",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a08-untrusted-module",
+      "description": "Do not load modules selected by request data.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Pemuatan modul dari bentuk input request tertentu.",
+      "file": "severity/A08/semgrep-owasp2025-a08-untrusted-module/safe.tsx",
+      "sha256": "68e9f4eb882d7500aca72ee1bbafa17e3196af67fb83577e5c4a15a7c552be33",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a08-untrusted-module"
+        ]
+      },
+      "code": "export const scenarioId = 'A08-15-SAFE';\nrequire('node:path');\n"
+    },
+    {
+      "id": "A04-16-CRITICAL",
+      "category": "A04",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a04-weak-hash",
+      "description": "Review weak hashes; do not use MD5/SHA1 for security decisions.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Kebutuhan keamanan hash ditentukan melalui review penggunaan.",
+      "file": "severity/A04/semgrep-owasp2025-a04-weak-hash/critical.tsx",
+      "sha256": "e3446b83556251ef4317892e6a29001396c6d4ab6242b33e15dd634cfb519c9b",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a04-weak-hash"
+        ]
+      },
+      "code": "export const scenarioId = 'A04-16-CRITICAL';\ncritical_crypto.createHash('md5'); critical_crypto.createHash('sha1');\n"
+    },
+    {
+      "id": "A04-16-HIGH",
+      "category": "A04",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a04-weak-hash",
+      "description": "Review weak hashes; do not use MD5/SHA1 for security decisions.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Kebutuhan keamanan hash ditentukan melalui review penggunaan.",
+      "file": "severity/A04/semgrep-owasp2025-a04-weak-hash/high.tsx",
+      "sha256": "d00a617d831e11e62872ac695ba3f6496455e1ac1d38c400d48994a49f75bf3c",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a04-weak-hash"
+        ]
+      },
+      "code": "export const scenarioId = 'A04-16-HIGH';\nhigh_crypto.createHash('md5'); high_crypto.createHash('sha1');\n"
+    },
+    {
+      "id": "A04-16-MEDIUM",
+      "category": "A04",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a04-weak-hash",
+      "description": "Review weak hashes; do not use MD5/SHA1 for security decisions.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Kebutuhan keamanan hash ditentukan melalui review penggunaan.",
+      "file": "severity/A04/semgrep-owasp2025-a04-weak-hash/medium.tsx",
+      "sha256": "26c0f1a35c6507fd1d69a0ca3986fca2e5b521208d1d96b2d660b0cc6ece5310",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a04-weak-hash"
+        ]
+      },
+      "code": "export const scenarioId = 'A04-16-MEDIUM';\nmedium_crypto.createHash('md5'); medium_crypto.createHash('sha1');\n"
+    },
+    {
+      "id": "A04-16-LOW",
+      "category": "A04",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a04-weak-hash",
+      "description": "Review weak hashes; do not use MD5/SHA1 for security decisions.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Kebutuhan keamanan hash ditentukan melalui review penggunaan.",
+      "file": "severity/A04/semgrep-owasp2025-a04-weak-hash/low.tsx",
+      "sha256": "a4cb48d9869be130a4ec7e816a396fa5e917db074c70598e44ad30315cb5350a",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a04-weak-hash"
+        ]
+      },
+      "code": "export const scenarioId = 'A04-16-LOW';\nlow_crypto.createHash('md5'); low_crypto.createHash('sha1');\n"
+    },
+    {
+      "id": "A04-16-SAFE",
+      "category": "A04",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a04-weak-hash",
+      "description": "Review weak hashes; do not use MD5/SHA1 for security decisions.",
+      "context": "Pemilihan API kriptografi dan validasi sertifikat TLS.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Kebutuhan keamanan hash ditentukan melalui review penggunaan.",
+      "file": "severity/A04/semgrep-owasp2025-a04-weak-hash/safe.tsx",
+      "sha256": "d9fe9e1c21b2c4b23dfca698c53cc2b2f975104ecae92a88ef154eec68c0e1d2",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a04-weak-hash"
+        ]
+      },
+      "code": "export const scenarioId = 'A04-16-SAFE';\nsafe_crypto.createHash('sha256');\n"
+    },
+    {
+      "id": "A05-17-CRITICAL",
+      "category": "A05",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-dynamic-eval",
+      "description": "Dynamic evaluation of source is forbidden.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Evaluasi dinamis, bukan seluruh jenis injection.",
+      "file": "severity/A05/semgrep-owasp2025-a05-dynamic-eval/critical.tsx",
+      "sha256": "426dbe3a319aa8d97af1ccd36dc68067eb429c9e8554830313126905014243f0",
+      "expectedRules": {
+        "eslint": [
+          "no-eval"
+        ],
+        "semgrep": [
+          "owasp2025-a05-dynamic-eval"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-17-CRITICAL';\neval(critical_req.body.code);\n"
+    },
+    {
+      "id": "A05-17-HIGH",
+      "category": "A05",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-dynamic-eval",
+      "description": "Dynamic evaluation of source is forbidden.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Evaluasi dinamis, bukan seluruh jenis injection.",
+      "file": "severity/A05/semgrep-owasp2025-a05-dynamic-eval/high.tsx",
+      "sha256": "e95600444feeb1d8d77a40bc7d9da77af88a663d6168f1a117fac90ca07d773a",
+      "expectedRules": {
+        "eslint": [
+          "no-eval"
+        ],
+        "semgrep": [
+          "owasp2025-a05-dynamic-eval"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-17-HIGH';\neval(high_req.body.code);\n"
+    },
+    {
+      "id": "A05-17-MEDIUM",
+      "category": "A05",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-dynamic-eval",
+      "description": "Dynamic evaluation of source is forbidden.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Evaluasi dinamis, bukan seluruh jenis injection.",
+      "file": "severity/A05/semgrep-owasp2025-a05-dynamic-eval/medium.tsx",
+      "sha256": "543a732411f5891036d3aad2955357287c63f7fcd1c32409abdda3b7dd5e91fb",
+      "expectedRules": {
+        "eslint": [
+          "no-eval"
+        ],
+        "semgrep": [
+          "owasp2025-a05-dynamic-eval"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-17-MEDIUM';\neval(medium_req.body.code);\n"
+    },
+    {
+      "id": "A05-17-LOW",
+      "category": "A05",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-dynamic-eval",
+      "description": "Dynamic evaluation of source is forbidden.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Evaluasi dinamis, bukan seluruh jenis injection.",
+      "file": "severity/A05/semgrep-owasp2025-a05-dynamic-eval/low.tsx",
+      "sha256": "a032a5282221152e7c5423bbb49df911513135ed217c1196482fcfb34f582f7b",
+      "expectedRules": {
+        "eslint": [
+          "no-eval"
+        ],
+        "semgrep": [
+          "owasp2025-a05-dynamic-eval"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-17-LOW';\neval(low_req.body.code);\n"
+    },
+    {
+      "id": "A05-17-SAFE",
+      "category": "A05",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-dynamic-eval",
+      "description": "Dynamic evaluation of source is forbidden.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Evaluasi dinamis, bukan seluruh jenis injection.",
+      "file": "severity/A05/semgrep-owasp2025-a05-dynamic-eval/safe.tsx",
+      "sha256": "d63d7ca764c3ed52b285531e8a1bfed90b941f50ec264428b60f1877488d9528",
+      "expectedRules": {
+        "eslint": [
+          "no-eval"
+        ],
+        "semgrep": [
+          "owasp2025-a05-dynamic-eval"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-17-SAFE';\nJSON.parse(safe_req.body.code);\n"
+    },
+    {
+      "id": "A05-18-CRITICAL",
+      "category": "A05",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-request-to-shell",
+      "description": "Request data reaches a shell command.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Aliran input ke exec/execSync dalam satu file; tidak mencakup seluruh API proses.",
+      "file": "severity/A05/semgrep-owasp2025-a05-request-to-shell/critical.tsx",
+      "sha256": "b6fb0d5fecae0c95d8df90e30426ea917850ad969e4212f141aae441d5b1b817",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a05-request-to-shell"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-18-CRITICAL';\nconst critical_command = critical_req.query.critical_command; exec(critical_command);\n"
+    },
+    {
+      "id": "A05-18-HIGH",
+      "category": "A05",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-request-to-shell",
+      "description": "Request data reaches a shell command.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Aliran input ke exec/execSync dalam satu file; tidak mencakup seluruh API proses.",
+      "file": "severity/A05/semgrep-owasp2025-a05-request-to-shell/high.tsx",
+      "sha256": "6875d6f8afbc3370c15754f0d9787e25c5cd18e5ab5db0b6da97cd1ebb441a07",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a05-request-to-shell"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-18-HIGH';\nconst high_command = high_req.query.high_command; exec(high_command);\n"
+    },
+    {
+      "id": "A05-18-MEDIUM",
+      "category": "A05",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-request-to-shell",
+      "description": "Request data reaches a shell command.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Aliran input ke exec/execSync dalam satu file; tidak mencakup seluruh API proses.",
+      "file": "severity/A05/semgrep-owasp2025-a05-request-to-shell/medium.tsx",
+      "sha256": "e939ea62e68e8bf84c2a690927e87d34b03a68bffe47d47b7b561a176206627a",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a05-request-to-shell"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-18-MEDIUM';\nconst medium_command = medium_req.query.medium_command; exec(medium_command);\n"
+    },
+    {
+      "id": "A05-18-LOW",
+      "category": "A05",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-request-to-shell",
+      "description": "Request data reaches a shell command.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Aliran input ke exec/execSync dalam satu file; tidak mencakup seluruh API proses.",
+      "file": "severity/A05/semgrep-owasp2025-a05-request-to-shell/low.tsx",
+      "sha256": "6d18586ace8d0550bdb723925f77cd5b99f3f84a3bc2a532c5d7516197691b73",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a05-request-to-shell"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-18-LOW';\nconst low_command = low_req.query.low_command; exec(low_command);\n"
+    },
+    {
+      "id": "A05-18-SAFE",
+      "category": "A05",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-request-to-shell",
+      "description": "Request data reaches a shell command.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Aliran input ke exec/execSync dalam satu file; tidak mencakup seluruh API proses.",
+      "file": "severity/A05/semgrep-owasp2025-a05-request-to-shell/safe.tsx",
+      "sha256": "93f76676b5679aef6f98653238526d6f4f29126dd05b470d8e16df78544b9861",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a05-request-to-shell"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-18-SAFE';\nconst safe_command = safe_req.query.safe_command; exec('fixed');\n"
+    },
+    {
+      "id": "A05-19-CRITICAL",
+      "category": "A05",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-raw-html",
+      "description": "Dynamic HTML insertion needs a reviewed sanitization design.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Penugasan innerHTML dinamis; tidak membuktikan ada atau tidaknya sanitasi lintas fungsi.",
+      "file": "severity/A05/semgrep-owasp2025-a05-raw-html/critical.tsx",
+      "sha256": "6c57d1c2d163cd6a8bcc3b49aa9b8ad0fdb22fef54ca6e1ab1a0493e8d3cb636",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a05-raw-html"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-19-CRITICAL';\ncritical_element.innerHTML = critical_req.query.html;\n"
+    },
+    {
+      "id": "A05-19-HIGH",
+      "category": "A05",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-raw-html",
+      "description": "Dynamic HTML insertion needs a reviewed sanitization design.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Penugasan innerHTML dinamis; tidak membuktikan ada atau tidaknya sanitasi lintas fungsi.",
+      "file": "severity/A05/semgrep-owasp2025-a05-raw-html/high.tsx",
+      "sha256": "17dfdbfb7c23a3a15b9ea26f40633b20c06964f19badcfddcb193e57e1551f52",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a05-raw-html"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-19-HIGH';\nhigh_element.innerHTML = high_req.query.html;\n"
+    },
+    {
+      "id": "A05-19-MEDIUM",
+      "category": "A05",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-raw-html",
+      "description": "Dynamic HTML insertion needs a reviewed sanitization design.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Penugasan innerHTML dinamis; tidak membuktikan ada atau tidaknya sanitasi lintas fungsi.",
+      "file": "severity/A05/semgrep-owasp2025-a05-raw-html/medium.tsx",
+      "sha256": "a3fdeddcd661cb65ed02f9f3056cd2f84198755466f0fdf116bfee06a737c5c0",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a05-raw-html"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-19-MEDIUM';\nmedium_element.innerHTML = medium_req.query.html;\n"
+    },
+    {
+      "id": "A05-19-LOW",
+      "category": "A05",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-raw-html",
+      "description": "Dynamic HTML insertion needs a reviewed sanitization design.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Penugasan innerHTML dinamis; tidak membuktikan ada atau tidaknya sanitasi lintas fungsi.",
+      "file": "severity/A05/semgrep-owasp2025-a05-raw-html/low.tsx",
+      "sha256": "5575a2e41a7a7b131fd1932a89bc63a1c3622d6db7c6d66cfa8609ac44ddf4e7",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a05-raw-html"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-19-LOW';\nlow_element.innerHTML = low_req.query.html;\n"
+    },
+    {
+      "id": "A05-19-SAFE",
+      "category": "A05",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a05-raw-html",
+      "description": "Dynamic HTML insertion needs a reviewed sanitization design.",
+      "context": "Pemisahan input pengguna dari kode, HTML, atau perintah sistem.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Penugasan innerHTML dinamis; tidak membuktikan ada atau tidaknya sanitasi lintas fungsi.",
+      "file": "severity/A05/semgrep-owasp2025-a05-raw-html/safe.tsx",
+      "sha256": "15201ce7cf92b50003caa842fdf6d5a08d392d9e79abb0e45b058b457c1f5052",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a05-raw-html"
+        ]
+      },
+      "code": "export const scenarioId = 'A05-19-SAFE';\nsafe_element.textContent = safe_req.query.html;\n"
+    },
+    {
+      "id": "A06-20-CRITICAL",
+      "category": "A06",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a06-client-role-trust",
+      "description": "Do not make privileged authorization decisions from client-controlled role metadata.",
+      "context": "Keputusan otorisasi berdasarkan identitas dan role yang dapat dipercaya.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Indikator keputusan keamanan dari data client; bukan validasi keseluruhan desain.",
+      "file": "severity/A06/semgrep-owasp2025-a06-client-role-trust/critical.tsx",
+      "sha256": "1674464a2134105660985adbb4cc5fe10416ba601163b8097960f231de6cc7d9",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a06-client-role-trust"
+        ]
+      },
+      "code": "export const scenarioId = 'A06-20-CRITICAL';\nif (critical_req.body.role === 'admin') { allow(); }\n"
+    },
+    {
+      "id": "A06-20-HIGH",
+      "category": "A06",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a06-client-role-trust",
+      "description": "Do not make privileged authorization decisions from client-controlled role metadata.",
+      "context": "Keputusan otorisasi berdasarkan identitas dan role yang dapat dipercaya.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Indikator keputusan keamanan dari data client; bukan validasi keseluruhan desain.",
+      "file": "severity/A06/semgrep-owasp2025-a06-client-role-trust/high.tsx",
+      "sha256": "4916c5ae10a7b494dda79f068413b227c0e2cfad94af322364b1b99ee5e6ef18",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a06-client-role-trust"
+        ]
+      },
+      "code": "export const scenarioId = 'A06-20-HIGH';\nif (high_req.body.role === 'admin') { allow(); }\n"
+    },
+    {
+      "id": "A06-20-MEDIUM",
+      "category": "A06",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a06-client-role-trust",
+      "description": "Do not make privileged authorization decisions from client-controlled role metadata.",
+      "context": "Keputusan otorisasi berdasarkan identitas dan role yang dapat dipercaya.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Indikator keputusan keamanan dari data client; bukan validasi keseluruhan desain.",
+      "file": "severity/A06/semgrep-owasp2025-a06-client-role-trust/medium.tsx",
+      "sha256": "1a5975995fe17722b0a5339339c15e209420c0b76dfff58eb71dc46da558174e",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a06-client-role-trust"
+        ]
+      },
+      "code": "export const scenarioId = 'A06-20-MEDIUM';\nif (medium_req.body.role === 'admin') { allow(); }\n"
+    },
+    {
+      "id": "A06-20-LOW",
+      "category": "A06",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a06-client-role-trust",
+      "description": "Do not make privileged authorization decisions from client-controlled role metadata.",
+      "context": "Keputusan otorisasi berdasarkan identitas dan role yang dapat dipercaya.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Indikator keputusan keamanan dari data client; bukan validasi keseluruhan desain.",
+      "file": "severity/A06/semgrep-owasp2025-a06-client-role-trust/low.tsx",
+      "sha256": "6fac750d132c9d5b6c9b4c5f68e574cb4f7217894f2ed34de01fef5acbbdab7d",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a06-client-role-trust"
+        ]
+      },
+      "code": "export const scenarioId = 'A06-20-LOW';\nif (low_req.body.role === 'admin') { allow(); }\n"
+    },
+    {
+      "id": "A06-20-SAFE",
+      "category": "A06",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a06-client-role-trust",
+      "description": "Do not make privileged authorization decisions from client-controlled role metadata.",
+      "context": "Keputusan otorisasi berdasarkan identitas dan role yang dapat dipercaya.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Indikator keputusan keamanan dari data client; bukan validasi keseluruhan desain.",
+      "file": "severity/A06/semgrep-owasp2025-a06-client-role-trust/safe.tsx",
+      "sha256": "f27382e916f08aa64c67eff120df054bb0fb9b7f8db32cf1c7c5649c7e34b6b4",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a06-client-role-trust"
+        ]
+      },
+      "code": "export const scenarioId = 'A06-20-SAFE';\nif (verifiedProfile.role === 'admin') { allow(); }\n"
+    },
+    {
+      "id": "A07-21-CRITICAL",
+      "category": "A07",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a07-jwt-without-verification",
+      "description": "JWT decoding alone does not verify identity; expiration bypass requires review.",
+      "context": "Verifikasi identitas dan masa berlaku token.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Decode bisa dipakai untuk inspeksi; keberadaan verifikasi lain perlu ditinjau.",
+      "file": "severity/A07/semgrep-owasp2025-a07-jwt-without-verification/critical.tsx",
+      "sha256": "66fe21ef5b8ea5d633168204435fc0685353d6f3c2c50f857a68e30e7a817fbf",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a07-jwt-without-verification"
+        ]
+      },
+      "code": "export const scenarioId = 'A07-21-CRITICAL';\ncritical_jwt.decode(token); critical_jwt.verify(token, key, { ignoreExpiration: true });\n"
+    },
+    {
+      "id": "A07-21-HIGH",
+      "category": "A07",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a07-jwt-without-verification",
+      "description": "JWT decoding alone does not verify identity; expiration bypass requires review.",
+      "context": "Verifikasi identitas dan masa berlaku token.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Decode bisa dipakai untuk inspeksi; keberadaan verifikasi lain perlu ditinjau.",
+      "file": "severity/A07/semgrep-owasp2025-a07-jwt-without-verification/high.tsx",
+      "sha256": "5763d04743454c01cd6faebc1a8d5779505805db75413e8e9a7e6996fc3f5fbe",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a07-jwt-without-verification"
+        ]
+      },
+      "code": "export const scenarioId = 'A07-21-HIGH';\nhigh_jwt.decode(token); high_jwt.verify(token, key, { ignoreExpiration: true });\n"
+    },
+    {
+      "id": "A07-21-MEDIUM",
+      "category": "A07",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a07-jwt-without-verification",
+      "description": "JWT decoding alone does not verify identity; expiration bypass requires review.",
+      "context": "Verifikasi identitas dan masa berlaku token.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Decode bisa dipakai untuk inspeksi; keberadaan verifikasi lain perlu ditinjau.",
+      "file": "severity/A07/semgrep-owasp2025-a07-jwt-without-verification/medium.tsx",
+      "sha256": "cca2eb3041e92e4b76d2918bb1463a09694e606365f0a082108976dc043d657a",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a07-jwt-without-verification"
+        ]
+      },
+      "code": "export const scenarioId = 'A07-21-MEDIUM';\nmedium_jwt.decode(token); medium_jwt.verify(token, key, { ignoreExpiration: true });\n"
+    },
+    {
+      "id": "A07-21-LOW",
+      "category": "A07",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a07-jwt-without-verification",
+      "description": "JWT decoding alone does not verify identity; expiration bypass requires review.",
+      "context": "Verifikasi identitas dan masa berlaku token.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Decode bisa dipakai untuk inspeksi; keberadaan verifikasi lain perlu ditinjau.",
+      "file": "severity/A07/semgrep-owasp2025-a07-jwt-without-verification/low.tsx",
+      "sha256": "1f18556b837fab0eb6cfc295575f042f5109eb8cad567da741ea9d84d8fe9b41",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a07-jwt-without-verification"
+        ]
+      },
+      "code": "export const scenarioId = 'A07-21-LOW';\nlow_jwt.decode(token); low_jwt.verify(token, key, { ignoreExpiration: true });\n"
+    },
+    {
+      "id": "A07-21-SAFE",
+      "category": "A07",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a07-jwt-without-verification",
+      "description": "JWT decoding alone does not verify identity; expiration bypass requires review.",
+      "context": "Verifikasi identitas dan masa berlaku token.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Decode bisa dipakai untuk inspeksi; keberadaan verifikasi lain perlu ditinjau.",
+      "file": "severity/A07/semgrep-owasp2025-a07-jwt-without-verification/safe.tsx",
+      "sha256": "eb9eea93ad9cf3649c970e5cbacc097c759a4e666478d35ebf6def1862885c56",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a07-jwt-without-verification"
+        ]
+      },
+      "code": "export const scenarioId = 'A07-21-SAFE';\nsafe_jwt.verify(token, key);\n"
+    },
+    {
+      "id": "A08-22-CRITICAL",
+      "category": "A08",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a08-untrusted-deserialization",
+      "description": "Untrusted data reaches executable object deserialization.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Aliran dalam satu file ke API unserialize tertentu.",
+      "file": "severity/A08/semgrep-owasp2025-a08-untrusted-deserialization/critical.tsx",
+      "sha256": "870eb3aa3daa5d03391d5e409809c7013ef4b402b7811bd708437c9f482e400e",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a08-untrusted-deserialization"
+        ]
+      },
+      "code": "export const scenarioId = 'A08-22-CRITICAL';\nconst critical_input = critical_req.body.serialized; critical_serializer.unserialize(critical_input);\n"
+    },
+    {
+      "id": "A08-22-HIGH",
+      "category": "A08",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a08-untrusted-deserialization",
+      "description": "Untrusted data reaches executable object deserialization.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Aliran dalam satu file ke API unserialize tertentu.",
+      "file": "severity/A08/semgrep-owasp2025-a08-untrusted-deserialization/high.tsx",
+      "sha256": "ee7f9f4857e4132fdc8242962358024b5101ed77695a81f4c61a2ff11c552897",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a08-untrusted-deserialization"
+        ]
+      },
+      "code": "export const scenarioId = 'A08-22-HIGH';\nconst high_input = high_req.body.serialized; high_serializer.unserialize(high_input);\n"
+    },
+    {
+      "id": "A08-22-MEDIUM",
+      "category": "A08",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a08-untrusted-deserialization",
+      "description": "Untrusted data reaches executable object deserialization.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Aliran dalam satu file ke API unserialize tertentu.",
+      "file": "severity/A08/semgrep-owasp2025-a08-untrusted-deserialization/medium.tsx",
+      "sha256": "a98e750ca829b9c320a10501f073ab7a26d7fc87bb0b242b55dd58f1ef654384",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a08-untrusted-deserialization"
+        ]
+      },
+      "code": "export const scenarioId = 'A08-22-MEDIUM';\nconst medium_input = medium_req.body.serialized; medium_serializer.unserialize(medium_input);\n"
+    },
+    {
+      "id": "A08-22-LOW",
+      "category": "A08",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a08-untrusted-deserialization",
+      "description": "Untrusted data reaches executable object deserialization.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Aliran dalam satu file ke API unserialize tertentu.",
+      "file": "severity/A08/semgrep-owasp2025-a08-untrusted-deserialization/low.tsx",
+      "sha256": "2f5d6c52e8c7e35f222cbec57b0fac3ce52e0b728ef959f4dc9091d068520fc5",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a08-untrusted-deserialization"
+        ]
+      },
+      "code": "export const scenarioId = 'A08-22-LOW';\nconst low_input = low_req.body.serialized; low_serializer.unserialize(low_input);\n"
+    },
+    {
+      "id": "A08-22-SAFE",
+      "category": "A08",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a08-untrusted-deserialization",
+      "description": "Untrusted data reaches executable object deserialization.",
+      "context": "Integritas source serta pemuatan modul/deserialisasi dari input.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Aliran dalam satu file ke API unserialize tertentu.",
+      "file": "severity/A08/semgrep-owasp2025-a08-untrusted-deserialization/safe.tsx",
+      "sha256": "a025518b30ec78db323dfd49545baf476b834d405c8fee8f92cd9637f1be3af3",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a08-untrusted-deserialization"
+        ]
+      },
+      "code": "export const scenarioId = 'A08-22-SAFE';\nsafe_serializer.unserialize(trustedPayload);\n"
+    },
+    {
+      "id": "A09-23-CRITICAL",
+      "category": "A09",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a09-credential-logging",
+      "description": "Authentication secrets must not be written to logs.",
+      "context": "Pencatatan informasi autentikasi sensitif ke log.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pola langsung logging credential; tidak menguji kelengkapan log maupun alert.",
+      "file": "severity/A09/semgrep-owasp2025-a09-credential-logging/critical.tsx",
+      "sha256": "b8c7da022624c3d5e7040586158b24b3220cb07e5de224cad2fc02b4104d9ad0",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a09-credential-logging"
+        ]
+      },
+      "code": "export const scenarioId = 'A09-23-CRITICAL';\ncritical_logger.info(critical_req.body.password); critical_logger.info(critical_req.headers.authorization);\n"
+    },
+    {
+      "id": "A09-23-HIGH",
+      "category": "A09",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a09-credential-logging",
+      "description": "Authentication secrets must not be written to logs.",
+      "context": "Pencatatan informasi autentikasi sensitif ke log.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pola langsung logging credential; tidak menguji kelengkapan log maupun alert.",
+      "file": "severity/A09/semgrep-owasp2025-a09-credential-logging/high.tsx",
+      "sha256": "b821182c50fc0d8d48959b900b8263d2936935589a679dbc8f2b3acf9d6c1398",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a09-credential-logging"
+        ]
+      },
+      "code": "export const scenarioId = 'A09-23-HIGH';\nhigh_logger.info(high_req.body.password); high_logger.info(high_req.headers.authorization);\n"
+    },
+    {
+      "id": "A09-23-MEDIUM",
+      "category": "A09",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a09-credential-logging",
+      "description": "Authentication secrets must not be written to logs.",
+      "context": "Pencatatan informasi autentikasi sensitif ke log.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pola langsung logging credential; tidak menguji kelengkapan log maupun alert.",
+      "file": "severity/A09/semgrep-owasp2025-a09-credential-logging/medium.tsx",
+      "sha256": "d2b2083fe4da35087c1759f34b1aad1fe4fe7814f43cc2c9cb9d514772dbb8e4",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a09-credential-logging"
+        ]
+      },
+      "code": "export const scenarioId = 'A09-23-MEDIUM';\nmedium_logger.info(medium_req.body.password); medium_logger.info(medium_req.headers.authorization);\n"
+    },
+    {
+      "id": "A09-23-LOW",
+      "category": "A09",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a09-credential-logging",
+      "description": "Authentication secrets must not be written to logs.",
+      "context": "Pencatatan informasi autentikasi sensitif ke log.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Pola langsung logging credential; tidak menguji kelengkapan log maupun alert.",
+      "file": "severity/A09/semgrep-owasp2025-a09-credential-logging/low.tsx",
+      "sha256": "11e04fed8e78a7d7cb0617cb41f2000d28a360d65ad11c5784d07276a11b0d51",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a09-credential-logging"
+        ]
+      },
+      "code": "export const scenarioId = 'A09-23-LOW';\nlow_logger.info(low_req.body.password); low_logger.info(low_req.headers.authorization);\n"
+    },
+    {
+      "id": "A09-23-SAFE",
+      "category": "A09",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a09-credential-logging",
+      "description": "Authentication secrets must not be written to logs.",
+      "context": "Pencatatan informasi autentikasi sensitif ke log.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Pola langsung logging credential; tidak menguji kelengkapan log maupun alert.",
+      "file": "severity/A09/semgrep-owasp2025-a09-credential-logging/safe.tsx",
+      "sha256": "3b73867bf35fdc7f7de83016063050e2e1395435acc198e098aa2bb38c36d429",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a09-credential-logging"
+        ]
+      },
+      "code": "export const scenarioId = 'A09-23-SAFE';\nsafe_logger.info('authentication_failed');\n"
+    },
+    {
+      "id": "A10-24-CRITICAL",
+      "category": "A10",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a10-empty-catch",
+      "description": "Exceptions must not be silently discarded.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Catch kosong perlu ditinjau; tidak selalu merupakan eksploitasi.",
+      "file": "severity/A10/semgrep-owasp2025-a10-empty-catch/critical.tsx",
+      "sha256": "735d5c39156184197ce0051dec7c0c74dbb0ecea9a695d57b7e3986f2ba3fcf4",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a10-empty-catch"
+        ]
+      },
+      "code": "export const scenarioId = 'A10-24-CRITICAL';\ntry { operation(); } catch (error) { }\n"
+    },
+    {
+      "id": "A10-24-HIGH",
+      "category": "A10",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a10-empty-catch",
+      "description": "Exceptions must not be silently discarded.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Catch kosong perlu ditinjau; tidak selalu merupakan eksploitasi.",
+      "file": "severity/A10/semgrep-owasp2025-a10-empty-catch/high.tsx",
+      "sha256": "eb33dfb8dd393ee2499129749750901d2811945cb896103b95c01243a8988d50",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a10-empty-catch"
+        ]
+      },
+      "code": "export const scenarioId = 'A10-24-HIGH';\ntry { operation(); } catch (error) { }\n"
+    },
+    {
+      "id": "A10-24-MEDIUM",
+      "category": "A10",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a10-empty-catch",
+      "description": "Exceptions must not be silently discarded.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Catch kosong perlu ditinjau; tidak selalu merupakan eksploitasi.",
+      "file": "severity/A10/semgrep-owasp2025-a10-empty-catch/medium.tsx",
+      "sha256": "caf38f73f642d7019d1dd5bdc6914b298ab50ff48836f581dbb22f1e2c142ac8",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a10-empty-catch"
+        ]
+      },
+      "code": "export const scenarioId = 'A10-24-MEDIUM';\ntry { operation(); } catch (error) { }\n"
+    },
+    {
+      "id": "A10-24-LOW",
+      "category": "A10",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a10-empty-catch",
+      "description": "Exceptions must not be silently discarded.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Catch kosong perlu ditinjau; tidak selalu merupakan eksploitasi.",
+      "file": "severity/A10/semgrep-owasp2025-a10-empty-catch/low.tsx",
+      "sha256": "f38052233c6ed1d610743489ac715813a753c71071d435a43ab0ae4669a6e0bd",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a10-empty-catch"
+        ]
+      },
+      "code": "export const scenarioId = 'A10-24-LOW';\ntry { operation(); } catch (error) { }\n"
+    },
+    {
+      "id": "A10-24-SAFE",
+      "category": "A10",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a10-empty-catch",
+      "description": "Exceptions must not be silently discarded.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Catch kosong perlu ditinjau; tidak selalu merupakan eksploitasi.",
+      "file": "severity/A10/semgrep-owasp2025-a10-empty-catch/safe.tsx",
+      "sha256": "63db6478ddb40ee8f768acb2e362452847029b98a414984e43143aedf3ef5497",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a10-empty-catch"
+        ]
+      },
+      "code": "export const scenarioId = 'A10-24-SAFE';\ntry { operation(); } catch (error) { throw error; }\n"
+    },
+    {
+      "id": "A10-25-CRITICAL",
+      "category": "A10",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a10-fail-open",
+      "description": "A caught failure returning success can cause fail-open behavior.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Return true setelah kegagalan; makna keamanan hasil bergantung fungsi.",
+      "file": "severity/A10/semgrep-owasp2025-a10-fail-open/critical.tsx",
+      "sha256": "1b5b4aec44df4ef12f5e7281e8ee35bf8f278d0c0ff98d76169a8a80dea1a049",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a10-fail-open"
+        ]
+      },
+      "code": "export const scenarioId = 'A10-25-CRITICAL';\nfunction access() { try { return authenticate(); } catch (error) { return true; } }\n"
+    },
+    {
+      "id": "A10-25-HIGH",
+      "category": "A10",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a10-fail-open",
+      "description": "A caught failure returning success can cause fail-open behavior.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Return true setelah kegagalan; makna keamanan hasil bergantung fungsi.",
+      "file": "severity/A10/semgrep-owasp2025-a10-fail-open/high.tsx",
+      "sha256": "cd0be59e99489ef9ee8a91980d8a259806a670ca0ffe9ec2985c4148e12677ef",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a10-fail-open"
+        ]
+      },
+      "code": "export const scenarioId = 'A10-25-HIGH';\nfunction access() { try { return authenticate(); } catch (error) { return true; } }\n"
+    },
+    {
+      "id": "A10-25-MEDIUM",
+      "category": "A10",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a10-fail-open",
+      "description": "A caught failure returning success can cause fail-open behavior.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Return true setelah kegagalan; makna keamanan hasil bergantung fungsi.",
+      "file": "severity/A10/semgrep-owasp2025-a10-fail-open/medium.tsx",
+      "sha256": "523f189e0787cbecf1a2cd278f124c7e9e96afddef050e892dad8c0d2f96a761",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a10-fail-open"
+        ]
+      },
+      "code": "export const scenarioId = 'A10-25-MEDIUM';\nfunction access() { try { return authenticate(); } catch (error) { return true; } }\n"
+    },
+    {
+      "id": "A10-25-LOW",
+      "category": "A10",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a10-fail-open",
+      "description": "A caught failure returning success can cause fail-open behavior.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Return true setelah kegagalan; makna keamanan hasil bergantung fungsi.",
+      "file": "severity/A10/semgrep-owasp2025-a10-fail-open/low.tsx",
+      "sha256": "8c4690234298f57779f64a5c66b4f63b0fef411be0d7c7664be54dac4b72894c",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a10-fail-open"
+        ]
+      },
+      "code": "export const scenarioId = 'A10-25-LOW';\nfunction access() { try { return authenticate(); } catch (error) { return true; } }\n"
+    },
+    {
+      "id": "A10-25-SAFE",
+      "category": "A10",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a10-fail-open",
+      "description": "A caught failure returning success can cause fail-open behavior.",
+      "context": "Kegagalan operasi, penanganan input abnormal, dan perilaku saat error.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Return true setelah kegagalan; makna keamanan hasil bergantung fungsi.",
+      "file": "severity/A10/semgrep-owasp2025-a10-fail-open/safe.tsx",
+      "sha256": "997585ff42cf96d13785ef7367cc921748dbc4e3280dad441c243c6e0ad1042f",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a10-fail-open"
+        ]
+      },
+      "code": "export const scenarioId = 'A10-25-SAFE';\nfunction access() { try { return authenticate(); } catch (error) { return false; } }\n"
+    },
+    {
+      "id": "A02-26-CRITICAL",
+      "category": "A02",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a02-reflective-credential-cors",
+      "description": "Reflecting arbitrary CORS origins with credentials requires a reviewed allowlist.",
+      "context": "Konfigurasi origin CORS yang boleh membawa credential.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Konfigurasi CORS tertentu; tidak memverifikasi allowlist runtime.",
+      "file": "severity/A02/semgrep-owasp2025-a02-reflective-credential-cors/critical.tsx",
+      "sha256": "01d4f7e16d29ca1e133fda3554b0074306071a3cefe704627a29ff5ecfa641ba",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a02-reflective-credential-cors"
+        ]
+      },
+      "code": "export const scenarioId = 'A02-26-CRITICAL';\ncors({ origin: true, credentials: true });\n"
+    },
+    {
+      "id": "A02-26-HIGH",
+      "category": "A02",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a02-reflective-credential-cors",
+      "description": "Reflecting arbitrary CORS origins with credentials requires a reviewed allowlist.",
+      "context": "Konfigurasi origin CORS yang boleh membawa credential.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Konfigurasi CORS tertentu; tidak memverifikasi allowlist runtime.",
+      "file": "severity/A02/semgrep-owasp2025-a02-reflective-credential-cors/high.tsx",
+      "sha256": "b22e8daf8d6af01b12de6efcc40356cb559f72d0a896d591ac4952a1f9993c48",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a02-reflective-credential-cors"
+        ]
+      },
+      "code": "export const scenarioId = 'A02-26-HIGH';\ncors({ origin: true, credentials: true });\n"
+    },
+    {
+      "id": "A02-26-MEDIUM",
+      "category": "A02",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a02-reflective-credential-cors",
+      "description": "Reflecting arbitrary CORS origins with credentials requires a reviewed allowlist.",
+      "context": "Konfigurasi origin CORS yang boleh membawa credential.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Konfigurasi CORS tertentu; tidak memverifikasi allowlist runtime.",
+      "file": "severity/A02/semgrep-owasp2025-a02-reflective-credential-cors/medium.tsx",
+      "sha256": "afdc7f278f48ed47db26e4a5fd8a23edd6cf0fde50d99f1d3a38900f60283c95",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a02-reflective-credential-cors"
+        ]
+      },
+      "code": "export const scenarioId = 'A02-26-MEDIUM';\ncors({ origin: true, credentials: true });\n"
+    },
+    {
+      "id": "A02-26-LOW",
+      "category": "A02",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a02-reflective-credential-cors",
+      "description": "Reflecting arbitrary CORS origins with credentials requires a reviewed allowlist.",
+      "context": "Konfigurasi origin CORS yang boleh membawa credential.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "Konfigurasi CORS tertentu; tidak memverifikasi allowlist runtime.",
+      "file": "severity/A02/semgrep-owasp2025-a02-reflective-credential-cors/low.tsx",
+      "sha256": "c4e316c8bcc390723d41293e01787de343d9203b3e344912fe24175680c1c30c",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a02-reflective-credential-cors"
+        ]
+      },
+      "code": "export const scenarioId = 'A02-26-LOW';\ncors({ origin: true, credentials: true });\n"
+    },
+    {
+      "id": "A02-26-SAFE",
+      "category": "A02",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a02-reflective-credential-cors",
+      "description": "Reflecting arbitrary CORS origins with credentials requires a reviewed allowlist.",
+      "context": "Konfigurasi origin CORS yang boleh membawa credential.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "Konfigurasi CORS tertentu; tidak memverifikasi allowlist runtime.",
+      "file": "severity/A02/semgrep-owasp2025-a02-reflective-credential-cors/safe.tsx",
+      "sha256": "801c6a1434905381d5acb8e1a0c420d1313e42b5c0c4d2df438a99ba973c4f53",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a02-reflective-credential-cors"
+        ]
+      },
+      "code": "export const scenarioId = 'A02-26-SAFE';\ncors({ origin: allowedOrigin, credentials: true });\n"
+    },
+    {
+      "id": "A03-27-CRITICAL",
+      "category": "A03",
+      "targetSeverity": "CRITICAL",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a03-obsolete-buffer",
+      "description": "Deprecated Buffer constructors are obsolete APIs; use Buffer.from/alloc with reviewed sizes.",
+      "context": "Penggunaan fungsi Buffer usang; tidak menguji paket rentan atau supply chain penuh.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau pengguna tanpa login pada fungsi berprivilege tinggi.",
+        "impact": "Diasumsikan dapat memengaruhi banyak pengguna atau operasi inti sistem."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "CWE-477/API usang; tidak menggantikan SCA dan pemeriksaan supply chain.",
+      "file": "severity/A03/semgrep-owasp2025-a03-obsolete-buffer/critical.tsx",
+      "sha256": "ea4b1bc5aa20c7befd7ab4cf1c52b42a9c47bb7ada48538f0d1f0578710c96f0",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a03-obsolete-buffer"
+        ]
+      },
+      "code": "export const scenarioId = 'A03-27-CRITICAL';\nnew Buffer(128);\n"
+    },
+    {
+      "id": "A03-27-HIGH",
+      "category": "A03",
+      "targetSeverity": "HIGH",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a03-obsolete-buffer",
+      "description": "Deprecated Buffer constructors are obsolete APIs; use Buffer.from/alloc with reviewed sizes.",
+      "context": "Penggunaan fungsi Buffer usang; tidak menguji paket rentan atau supply chain penuh.",
+      "assumptions": {
+        "exposure": "Diasumsikan dapat dijangkau akun biasa pada fungsi yang mengelola data penting.",
+        "impact": "Diasumsikan dapat membocorkan atau mengubah data penting dalam cakupan layanan."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "CWE-477/API usang; tidak menggantikan SCA dan pemeriksaan supply chain.",
+      "file": "severity/A03/semgrep-owasp2025-a03-obsolete-buffer/high.tsx",
+      "sha256": "4aca32f9f563056d06c4249c29ffd91bd36ab9b5e409ccf373c5b2f1952709cd",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a03-obsolete-buffer"
+        ]
+      },
+      "code": "export const scenarioId = 'A03-27-HIGH';\nnew Buffer(128);\n"
+    },
+    {
+      "id": "A03-27-MEDIUM",
+      "category": "A03",
+      "targetSeverity": "MEDIUM",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a03-obsolete-buffer",
+      "description": "Deprecated Buffer constructors are obsolete APIs; use Buffer.from/alloc with reviewed sizes.",
+      "context": "Penggunaan fungsi Buffer usang; tidak menguji paket rentan atau supply chain penuh.",
+      "assumptions": {
+        "exposure": "Diasumsikan membutuhkan akun tertentu atau prasyarat tambahan.",
+        "impact": "Diasumsikan berdampak terbatas pada sebagian data atau fungsi."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "CWE-477/API usang; tidak menggantikan SCA dan pemeriksaan supply chain.",
+      "file": "severity/A03/semgrep-owasp2025-a03-obsolete-buffer/medium.tsx",
+      "sha256": "b3c50c8ca03ac623851ec00d3e5023b6a083718c9e7eaeae3370759f1bc79bcf",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a03-obsolete-buffer"
+        ]
+      },
+      "code": "export const scenarioId = 'A03-27-MEDIUM';\nnew Buffer(128);\n"
+    },
+    {
+      "id": "A03-27-LOW",
+      "category": "A03",
+      "targetSeverity": "LOW",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a03-obsolete-buffer",
+      "description": "Deprecated Buffer constructors are obsolete APIs; use Buffer.from/alloc with reviewed sizes.",
+      "context": "Penggunaan fungsi Buffer usang; tidak menguji paket rentan atau supply chain penuh.",
+      "assumptions": {
+        "exposure": "Diasumsikan berada pada lingkungan terbatas dengan data sintetis dan prasyarat sulit.",
+        "impact": "Diasumsikan dampaknya kecil; pola tetap ditandai untuk review."
+      },
+      "severityBasis": "provisional-context-assumption",
+      "severityValidated": false,
+      "variantKind": "contextual-replay-of-detector-pattern",
+      "mappingBasis": "cwe",
+      "limitation": "CWE-477/API usang; tidak menggantikan SCA dan pemeriksaan supply chain.",
+      "file": "severity/A03/semgrep-owasp2025-a03-obsolete-buffer/low.tsx",
+      "sha256": "f0db65df533201a9d359f6f39edaeb60351cf6f22c606c8490c16be6081888d9",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a03-obsolete-buffer"
+        ]
+      },
+      "code": "export const scenarioId = 'A03-27-LOW';\nnew Buffer(128);\n"
+    },
+    {
+      "id": "A03-27-SAFE",
+      "category": "A03",
+      "targetSeverity": "SAFE",
+      "primaryScanner": "semgrep",
+      "primaryRule": "owasp2025-a03-obsolete-buffer",
+      "description": "Deprecated Buffer constructors are obsolete APIs; use Buffer.from/alloc with reviewed sizes.",
+      "context": "Penggunaan fungsi Buffer usang; tidak menguji paket rentan atau supply chain penuh.",
+      "assumptions": {
+        "exposure": "Kontrol negatif untuk pola aturan yang diuji.",
+        "impact": "Targetnya tidak ada temuan pada aturan terpilih; bukan jaminan aplikasi aman."
+      },
+      "severityBasis": "negative-control",
+      "severityValidated": false,
+      "variantKind": "negative-control",
+      "mappingBasis": "cwe",
+      "limitation": "CWE-477/API usang; tidak menggantikan SCA dan pemeriksaan supply chain.",
+      "file": "severity/A03/semgrep-owasp2025-a03-obsolete-buffer/safe.tsx",
+      "sha256": "dea0fd85448f64ad4529a25c6d236a62008111545122428e1f4a46f6bf0bc24f",
+      "expectedRules": {
+        "eslint": [],
+        "semgrep": [
+          "owasp2025-a03-obsolete-buffer"
+        ]
+      },
+      "code": "export const scenarioId = 'A03-27-SAFE';\nBuffer.alloc(128);\n"
+    }
+  ]
+}

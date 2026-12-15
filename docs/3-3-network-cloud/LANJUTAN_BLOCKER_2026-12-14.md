@@ -1,3 +1,5 @@
+> Catatan lokasi: path implementasi dalam snapshot ini mengikuti struktur saat laporan dibuat. Lihat [migrasi struktur](../1-1-application-design/MIGRASI_STRUKTUR_2026-12-14.md) untuk lokasi baru dan validasi terpisah.
+
 # Lanjutan blocker — 14 Desember 2026
 
 Zona waktu: **Asia/Jakarta**. Ini melanjutkan
@@ -31,10 +33,10 @@ ditinjau dan diuji, kemudian rebuild/scan baru.
 
 ## Perubahan yang siap ditinjau
 
-- [Policy](../../security/3-3-network-cloud/network-policy.json) dan kontrak
+- [Policy](../../devsecops/security/3-3-network-cloud/network-policy.json) dan kontrak
   trusted menjadi versi 3, mencakup ketiga service. Kandidat PR tetap tidak
   dapat menambah tujuan, port, exception, atau field executable.
-- [Resolver endpoint](../../scripts/3-3-network-cloud/backend-endpoints.mjs)
+- [Resolver endpoint](../../devsecops/scripts/3-3-network-cloud/backend-endpoints.mjs)
   membaca URL dari environment Compose tanpa mencetaknya, memvalidasi domain
   Supabase dan port, lalu menyelesaikan IPv4 publik di host sebelum create.
   Nama Auth dan SQL tetap berasal dari konfigurasi aktual, bukan tebakan.
@@ -43,7 +45,7 @@ ditinjau dan diuji, kemudian rebuild/scan baru.
   Parser Compose aktual menerima pin tersebut. Normalisasi Compose memakai
   `hostname=IP`, sedangkan Docker inspect memakai `hostname:IP`; format Docker
   telah diperiksa menggunakan container helper Created yang lalu dihapus.
-- [Renderer](../../scripts/3-3-network-cloud/firewall/namespace.mjs) menyediakan
+- [Renderer](../../devsecops/scripts/3-3-network-cloud/firewall/namespace.mjs) menyediakan
   default drop input/output/forward backend. Egress baru terbatas ke IP Auth
   TCP 443 dan IP database pada port konfigurasi. Konfigurasi lokal saat
   preflight memakai SQL TCP 5432. Resolver Docker serta DNS TCP/UDP ditutup.
@@ -52,7 +54,7 @@ ditinjau dan diuji, kemudian rebuild/scan baru.
   balasan koneksi sah. Arah backend ke frontend/gateway/Jenkins tidak diberi
   izin koneksi baru. Sumber hasil translasi port development Docker Desktop
   masih harus dibuktikan saat runtime.
-- [Guard Node](../../backend/start-policy.mjs) menunda impor server, koneksi
+- [Guard Node](../../apps/backend/src/start-policy.mjs) menunda impor server, koneksi
   database, dan socket API sampai marker cocok dengan boot, start time PID 1,
   serta namespace saat ini. Distroless tetap tanpa shell/npm. Controller
   memeriksa guard, environment endpoint, dan pin aktual sebelum melepas marker.

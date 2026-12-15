@@ -29,14 +29,14 @@ pipeline {
             parallel {
                 stage('Backend Dependencies') {
                     steps {
-                        dir('backend') {
+                        dir('apps/backend') {
                             sh 'npm ci'
                         }
                     }
                 }
                 stage('Frontend Dependencies') {
                     steps {
-                        sh 'npm ci'
+                        sh 'npm ci && npm --prefix apps/frontend ci'
                     }
                 }
             }
@@ -46,7 +46,7 @@ pipeline {
             parallel {
                 stage('Build Backend') {
                     steps {
-                        dir('backend') {
+                        dir('apps/backend') {
                             sh 'npm run build'
                         }
                     }
@@ -63,7 +63,7 @@ pipeline {
             parallel {
                 stage('Backend Tests') {
                     steps {
-                        dir('backend') {
+                        dir('apps/backend') {
                             sh 'npm test'
                         }
                     }
@@ -80,7 +80,7 @@ pipeline {
             parallel {
                 stage('npm audit') {
                     steps {
-                        dir('backend') {
+                        dir('apps/backend') {
                             sh 'npm audit --audit-level=high || true'
                         }
                         sh 'npm audit --audit-level=high || true'
@@ -90,7 +90,7 @@ pipeline {
                     steps {
                         script {
                             try {
-                                sh 'dependency-check --project "Lab Booking System" --scan backend/package-lock.json --scan package-lock.json --out dependency-check-report --format "ALL"'
+                                sh 'dependency-check --project "Lab Booking System" --scan apps/backend/package-lock.json --scan apps/frontend/package-lock.json --scan package-lock.json --out dependency-check-report --format "ALL"'
                             } catch (err) {
                                 echo 'OWASP Dependency Check completed with warnings'
                             }
@@ -123,8 +123,8 @@ pipeline {
                                 sonar-scanner \
                                 -Dsonar.projectKey=lab-booking-system \
                                 -Dsonar.projectName='Lab Booking System' \
-                                -Dsonar.sources=backend,src \
-                                -Dsonar.tests=backend/test \
+                                -Dsonar.sources=apps/backend/src,apps/frontend/src \
+                                -Dsonar.tests=apps/backend/test \
                                 -Dsonar.coverage.exclusions=**/node_modules/**,**/*.spec.ts,**/*.config.ts \
                                 -Dsonar.sourceEncoding=UTF-8
                             """
@@ -153,8 +153,8 @@ pipeline {
         stage('Docker Build & Push') {
             steps {
                 script {
-                    sh "docker build -f backend/Dockerfile -t ${DOCKER_IMAGE_BACKEND} -t ${DOCKER_REGISTRY}/YOUR_USERNAME/lab-booking-backend:latest backend/"
-                    sh "docker build -f frontend/Dockerfile -t ${DOCKER_IMAGE_FRONTEND} -t ${DOCKER_REGISTRY}/YOUR_USERNAME/lab-booking-frontend:latest ."
+                    sh "docker build -f apps/backend/Dockerfile.distroless -t ${DOCKER_IMAGE_BACKEND} -t ${DOCKER_REGISTRY}/YOUR_USERNAME/lab-booking-backend:latest apps/backend/"
+                    sh "docker build -f apps/frontend/Dockerfile -t ${DOCKER_IMAGE_FRONTEND} -t ${DOCKER_REGISTRY}/YOUR_USERNAME/lab-booking-frontend:latest ."
                     withDockerRegistry([url: DOCKER_REGISTRY, credentialsId: 'docker-hub-credentials']) {
                         sh "docker push ${DOCKER_IMAGE_BACKEND}"
                         sh "docker push ${DOCKER_REGISTRY}/YOUR_USERNAME/lab-booking-backend:latest"
@@ -171,8 +171,8 @@ pipeline {
             }
             steps {
                 sh """
-                    docker-compose -f docker-compose.staging.yml down || true
-                    docker-compose -f docker-compose.staging.yml up -d --build
+                    docker-compose -f devsecops/infra/compose/docker-compose.staging.yml down || true
+                    docker-compose -f devsecops/infra/compose/docker-compose.staging.yml up -d --build
                     sleep 10
                 """
             }
@@ -211,8 +211,8 @@ pipeline {
             }
             steps {
                 sh """
-                    docker-compose -f docker-compose.prod.yml pull
-                    docker-compose -f docker-compose.prod.yml up -d --no-deps --build
+                    docker-compose -f devsecops/infra/compose/docker-compose.prod.yml pull
+                    docker-compose -f devsecops/infra/compose/docker-compose.prod.yml up -d --no-deps --build
                     sleep 5
                 """
             }

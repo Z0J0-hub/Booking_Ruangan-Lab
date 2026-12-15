@@ -1,0 +1,441 @@
+{
+  "standard": "OWASP Top 10:2025",
+  "source": "https://top10.owasp.org/2025/",
+  "interpretation": "Pemetaan proyek berdasarkan kategori/CWE OWASP, bukan sertifikasi alat atau cakupan penuh. Entri contextual merupakan hubungan yang ditinjau proyek.",
+  "categories": [
+    {
+      "id": "A01",
+      "title": "Broken Access Control",
+      "label": "Kontrol akses",
+      "complementary": "Tes izin API, RLS, dan akses antar pengguna.",
+      "name": "A01:2025 - Broken Access Control",
+      "source": "https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/"
+    },
+    {
+      "id": "A02",
+      "title": "Security Misconfiguration",
+      "label": "Konfigurasi keamanan",
+      "complementary": "Scan konfigurasi infrastruktur dan pemeriksaan runtime.",
+      "name": "A02:2025 - Security Misconfiguration",
+      "source": "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/"
+    },
+    {
+      "id": "A03",
+      "title": "Software Supply Chain Failures",
+      "label": "Rantai pasok software",
+      "complementary": "SCA, scan image, asal dependency, dan integritas pipeline.",
+      "name": "A03:2025 - Software Supply Chain Failures",
+      "source": "https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/"
+    },
+    {
+      "id": "A04",
+      "title": "Cryptographic Failures",
+      "label": "Kriptografi",
+      "complementary": "Pemeriksaan TLS, penggunaan kunci, dan konfigurasi koneksi aktual.",
+      "name": "A04:2025 - Cryptographic Failures",
+      "source": "https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/"
+    },
+    {
+      "id": "A05",
+      "title": "Injection",
+      "label": "Injection",
+      "complementary": "Uji API/database, sanitasi HTML, dan review query SQL.",
+      "name": "A05:2025 - Injection",
+      "source": "https://top10.owasp.org/2025/A05_2025-Injection/"
+    },
+    {
+      "id": "A06",
+      "title": "Insecure Design",
+      "label": "Desain keamanan",
+      "complementary": "Threat modeling dan pengujian alur bisnis/otorisasi.",
+      "name": "A06:2025 - Insecure Design",
+      "source": "https://top10.owasp.org/2025/A06_2025-Insecure_Design/"
+    },
+    {
+      "id": "A07",
+      "title": "Authentication Failures",
+      "label": "Autentikasi",
+      "complementary": "Uji login, token kedaluwarsa, pemulihan sesi, dan pembatasan percobaan.",
+      "name": "A07:2025 - Authentication Failures",
+      "source": "https://top10.owasp.org/2025/A07_2025-Authentication_Failures/"
+    },
+    {
+      "id": "A08",
+      "title": "Software or Data Integrity Failures",
+      "label": "Integritas software/data",
+      "complementary": "Verifikasi artifact, sumber dependency, dan batas kepercayaan pipeline.",
+      "name": "A08:2025 - Software or Data Integrity Failures",
+      "source": "https://top10.owasp.org/2025/A08_2025-Software_or_Data_Integrity_Failures/"
+    },
+    {
+      "id": "A09",
+      "title": "Security Logging and Alerting Failures",
+      "label": "Logging dan alert",
+      "complementary": "Uji pencatatan kejadian dan pengiriman alert pada runtime.",
+      "name": "A09:2025 - Security Logging and Alerting Failures",
+      "source": "https://top10.owasp.org/2025/A09_2025-Security_Logging_and_Alerting_Failures/"
+    },
+    {
+      "id": "A10",
+      "title": "Mishandling of Exceptional Conditions",
+      "label": "Penanganan kegagalan",
+      "complementary": "Uji kegagalan jaringan/database, rollback, dan respons API.",
+      "name": "A10:2025 - Mishandling of Exceptional Conditions",
+      "source": "https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/"
+    }
+  ],
+  "rules": [
+    {
+      "id": "no-eval",
+      "scanner": "eslint",
+      "owasp": [
+        "A05"
+      ],
+      "cwe": [
+        "CWE-95"
+      ],
+      "purpose": "Evaluasi teks sebagai kode.",
+      "basis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau."
+    },
+    {
+      "id": "no-implied-eval",
+      "scanner": "eslint",
+      "owasp": [
+        "A05"
+      ],
+      "cwe": [
+        "CWE-95"
+      ],
+      "purpose": "Teks sebagai program pada timer.",
+      "basis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau."
+    },
+    {
+      "id": "no-new-func",
+      "scanner": "eslint",
+      "owasp": [
+        "A05"
+      ],
+      "cwe": [
+        "CWE-95"
+      ],
+      "purpose": "Pembuatan fungsi dari teks.",
+      "basis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau."
+    },
+    {
+      "id": "no-script-url",
+      "scanner": "eslint",
+      "owasp": [
+        "A05"
+      ],
+      "cwe": [
+        "CWE-79"
+      ],
+      "purpose": "URL yang menjalankan JavaScript.",
+      "basis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau."
+    },
+    {
+      "id": "security/detect-child-process",
+      "scanner": "eslint",
+      "owasp": [
+        "A05"
+      ],
+      "cwe": [
+        "CWE-78"
+      ],
+      "purpose": "Perintah shell dinamis dari API child_process.exec.",
+      "basis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau."
+    },
+    {
+      "id": "security/detect-disable-mustache-escape",
+      "scanner": "eslint",
+      "owasp": [
+        "A05"
+      ],
+      "cwe": [
+        "CWE-79"
+      ],
+      "purpose": "Penonaktifan escapeMarkup pada template.",
+      "basis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau."
+    },
+    {
+      "id": "security/detect-new-buffer",
+      "scanner": "eslint",
+      "owasp": [
+        "A03"
+      ],
+      "cwe": [
+        "CWE-477"
+      ],
+      "purpose": "Konstruktor Buffer usang dengan argumen nonliteral.",
+      "basis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau."
+    },
+    {
+      "id": "security/detect-buffer-noassert",
+      "scanner": "eslint",
+      "owasp": [
+        "A10"
+      ],
+      "cwe": [
+        "CWE-754"
+      ],
+      "purpose": "Flag noAssert pada API Buffer lama.",
+      "basis": "contextual",
+      "limitation": "Pemeriksaan API legacy; flag ini tidak membuktikan bypass batas pada Node modern."
+    },
+    {
+      "id": "security/detect-pseudoRandomBytes",
+      "scanner": "eslint",
+      "owasp": [
+        "A04"
+      ],
+      "cwe": [
+        "CWE-338"
+      ],
+      "purpose": "Penggunaan nama API crypto.pseudoRandomBytes.",
+      "basis": "contextual",
+      "limitation": "Indikator API legacy untuk ditinjau; tidak membuktikan kelemahan generator pada runtime Node yang dipakai."
+    },
+    {
+      "id": "security/detect-unsafe-regex",
+      "scanner": "eslint",
+      "owasp": [
+        "A10"
+      ],
+      "cwe": [
+        "CWE-1333"
+      ],
+      "purpose": "Regex dengan potensi pemborosan waktu pemrosesan.",
+      "basis": "contextual",
+      "limitation": "Pemetaan konteks exhaustion akibat input abnormal ke A10; CWE-1333 bukan entri langsung daftar CWE A10. Perlu review, bukan bukti eksploitasi."
+    },
+    {
+      "id": "security/detect-bidi-characters",
+      "scanner": "eslint",
+      "owasp": [
+        "A08"
+      ],
+      "cwe": [
+        "CWE-506"
+      ],
+      "purpose": "Karakter bidi yang dapat menyamarkan tampilan kode.",
+      "basis": "contextual",
+      "limitation": "Mendukung review integritas kode; karakter bidi saja belum membuktikan kode berbahaya atau kegagalan integritas artifact."
+    },
+    {
+      "id": "no-restricted-syntax",
+      "scanner": "eslint",
+      "owasp": [
+        "A05"
+      ],
+      "cwe": [
+        "CWE-79"
+      ],
+      "purpose": "Penyisipan HTML mentah pada JSX React.",
+      "basis": "cwe",
+      "limitation": "Pencocokan pola kode; konteks dan risiko nyata tetap perlu ditinjau."
+    },
+    {
+      "id": "owasp2025-a01-browser-admin-api",
+      "scanner": "semgrep",
+      "owasp": [
+        "A01"
+      ],
+      "cwe": [
+        "CWE-862"
+      ],
+      "purpose": "Privileged Auth admin API must not be used from browser source.",
+      "basis": "cwe",
+      "limitation": "API admin browser, bukan bukti izin API/RLS keseluruhan."
+    },
+    {
+      "id": "owasp2025-a04-disabled-tls",
+      "scanner": "semgrep",
+      "owasp": [
+        "A04"
+      ],
+      "cwe": [
+        "CWE-295"
+      ],
+      "purpose": "TLS certificate verification must not be disabled.",
+      "basis": "cwe",
+      "limitation": "Pola penonaktifan verifikasi sertifikat; tidak menguji handshake TLS aktual."
+    },
+    {
+      "id": "owasp2025-a08-untrusted-module",
+      "scanner": "semgrep",
+      "owasp": [
+        "A08"
+      ],
+      "cwe": [
+        "CWE-829"
+      ],
+      "purpose": "Do not load modules selected by request data.",
+      "basis": "cwe",
+      "limitation": "Pemuatan modul dari bentuk input request tertentu."
+    },
+    {
+      "id": "owasp2025-a04-weak-hash",
+      "scanner": "semgrep",
+      "owasp": [
+        "A04"
+      ],
+      "cwe": [
+        "CWE-328"
+      ],
+      "purpose": "Review weak hashes; do not use MD5/SHA1 for security decisions.",
+      "basis": "cwe",
+      "limitation": "Kebutuhan keamanan hash ditentukan melalui review penggunaan."
+    },
+    {
+      "id": "owasp2025-a05-dynamic-eval",
+      "scanner": "semgrep",
+      "owasp": [
+        "A05"
+      ],
+      "cwe": [
+        "CWE-95"
+      ],
+      "purpose": "Dynamic evaluation of source is forbidden.",
+      "basis": "cwe",
+      "limitation": "Evaluasi dinamis, bukan seluruh jenis injection."
+    },
+    {
+      "id": "owasp2025-a05-request-to-shell",
+      "scanner": "semgrep",
+      "owasp": [
+        "A05"
+      ],
+      "cwe": [
+        "CWE-78"
+      ],
+      "purpose": "Request data reaches a shell command.",
+      "basis": "cwe",
+      "limitation": "Aliran input ke exec/execSync dalam satu file; tidak mencakup seluruh API proses."
+    },
+    {
+      "id": "owasp2025-a05-raw-html",
+      "scanner": "semgrep",
+      "owasp": [
+        "A05"
+      ],
+      "cwe": [
+        "CWE-79"
+      ],
+      "purpose": "Dynamic HTML insertion needs a reviewed sanitization design.",
+      "basis": "cwe",
+      "limitation": "Penugasan innerHTML dinamis; tidak membuktikan ada atau tidaknya sanitasi lintas fungsi."
+    },
+    {
+      "id": "owasp2025-a06-client-role-trust",
+      "scanner": "semgrep",
+      "owasp": [
+        "A06"
+      ],
+      "cwe": [
+        "CWE-807"
+      ],
+      "purpose": "Do not make privileged authorization decisions from client-controlled role metadata.",
+      "basis": "cwe",
+      "limitation": "Indikator keputusan keamanan dari data client; bukan validasi keseluruhan desain."
+    },
+    {
+      "id": "owasp2025-a07-jwt-without-verification",
+      "scanner": "semgrep",
+      "owasp": [
+        "A07"
+      ],
+      "cwe": [
+        "CWE-304",
+        "CWE-613"
+      ],
+      "purpose": "JWT decoding alone does not verify identity; expiration bypass requires review.",
+      "basis": "cwe",
+      "limitation": "Decode bisa dipakai untuk inspeksi; keberadaan verifikasi lain perlu ditinjau."
+    },
+    {
+      "id": "owasp2025-a08-untrusted-deserialization",
+      "scanner": "semgrep",
+      "owasp": [
+        "A08"
+      ],
+      "cwe": [
+        "CWE-502"
+      ],
+      "purpose": "Untrusted data reaches executable object deserialization.",
+      "basis": "cwe",
+      "limitation": "Aliran dalam satu file ke API unserialize tertentu."
+    },
+    {
+      "id": "owasp2025-a09-credential-logging",
+      "scanner": "semgrep",
+      "owasp": [
+        "A09"
+      ],
+      "cwe": [
+        "CWE-532"
+      ],
+      "purpose": "Authentication secrets must not be written to logs.",
+      "basis": "cwe",
+      "limitation": "Pola langsung logging credential; tidak menguji kelengkapan log maupun alert."
+    },
+    {
+      "id": "owasp2025-a10-empty-catch",
+      "scanner": "semgrep",
+      "owasp": [
+        "A10"
+      ],
+      "cwe": [
+        "CWE-390"
+      ],
+      "purpose": "Exceptions must not be silently discarded.",
+      "basis": "cwe",
+      "limitation": "Catch kosong perlu ditinjau; tidak selalu merupakan eksploitasi."
+    },
+    {
+      "id": "owasp2025-a10-fail-open",
+      "scanner": "semgrep",
+      "owasp": [
+        "A10"
+      ],
+      "cwe": [
+        "CWE-636"
+      ],
+      "purpose": "A caught failure returning success can cause fail-open behavior.",
+      "basis": "cwe",
+      "limitation": "Return true setelah kegagalan; makna keamanan hasil bergantung fungsi."
+    },
+    {
+      "id": "owasp2025-a02-reflective-credential-cors",
+      "scanner": "semgrep",
+      "owasp": [
+        "A02"
+      ],
+      "cwe": [
+        "CWE-942"
+      ],
+      "purpose": "Reflecting arbitrary CORS origins with credentials requires a reviewed allowlist.",
+      "basis": "cwe",
+      "limitation": "Konfigurasi CORS tertentu; tidak memverifikasi allowlist runtime."
+    },
+    {
+      "id": "owasp2025-a03-obsolete-buffer",
+      "scanner": "semgrep",
+      "owasp": [
+        "A03"
+      ],
+      "cwe": [
+        "CWE-477"
+      ],
+      "purpose": "Deprecated Buffer constructors are obsolete APIs; use Buffer.from/alloc with reviewed sizes.",
+      "basis": "cwe",
+      "limitation": "CWE-477/API usang; tidak menggantikan SCA dan pemeriksaan supply chain."
+    }
+  ]
+}

@@ -9,6 +9,23 @@
 - Root repository menyimpan titik masuk lintas proyek dan konfigurasi repository.
 - Struktur ini menjadi acuan target. File lama dipindahkan melalui migrasi terencana dengan seluruh referensinya diperbarui, bukan otomatis saat membaca aturan ini.
 
+## Penulisan kode tanpa komentar
+
+- Semua kode baru dan perubahan kode ditulis tanpa komentar, sesuai `AGENTS.md`.
+- Ketentuan berlaku pada aplikasi, tes, skrip, SQL, konfigurasi, Dockerfile,
+  infrastruktur, dan pipeline CI/CD, dalam semua bahasa yang digunakan proyek.
+- Jangan menambahkan komentar satu baris, komentar di akhir baris, komentar blok,
+  komentar dokumentasi, atau kode yang dinonaktifkan melalui komentar.
+- Kode contoh, template, serta output generator dan otomatisasi proyek mengikuti
+  ketentuan yang sama. Jangan menghasilkan komentar melalui string atau template.
+- Jangan menggunakan komentar untuk melewati lint, scanner, pemeriksaan tipe,
+  atau gate keamanan. Nyatakan perubahan aturan dalam konfigurasi yang ditinjau
+  dan jelaskan alasannya dalam Markdown.
+- Gunakan nama variabel, fungsi, modul, dan struktur kode yang menjelaskan maksudnya.
+  Simpan penjelasan desain, alasan teknis, dan panduan penggunaan di Markdown.
+- Periksa kode yang ditambahkan atau diubah sebelum menyerahkan pekerjaan.
+  Keberadaan aturan ini tidak membuktikan komentar lama sudah dibersihkan.
+
 ## Struktur target
 
 ```text

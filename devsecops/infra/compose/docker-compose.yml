@@ -1,0 +1,87 @@
+name: library-booking-local
+services:
+
+  frontend:
+    image: reservasi-frontend:local
+    build:
+      context: ../../..
+      dockerfile: apps/frontend/Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:?Set public Supabase URL}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:?Set public Supabase key}
+    user: "101:101"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    pids_limit: 100
+    mem_limit: 128m
+    cpus: 0.5
+    restart: unless-stopped
+    networks: [frontend]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  gateway:
+    image: reservasi-frontend:local
+    command: ["nginx", "-c", "/etc/nginx/nginx-gateway.conf", "-g", "daemon off;"]
+    depends_on:
+      frontend:
+        condition: service_healthy
+    user: "101:101"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    pids_limit: 100
+    mem_limit: 128m
+    cpus: 0.5
+    restart: unless-stopped
+    ports: ["127.0.0.1:8081:8080"]
+    networks: [edge, frontend, backend]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  # Dashboard/booking API. Login remains with Supabase Auth in the browser.
+  # Gateway proxies /api/ here; backend writes to Supabase PostgreSQL with RLS.
+  # The controller pins Supabase hosts and applies backend nftables before startup.
+  backend:
+    image: reservasi-backend:local
+    build:
+      context: ../../../apps/backend
+      dockerfile: Dockerfile.distroless
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: ${DATABASE_URL:-}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
+      CORS_ORIGIN: http://localhost:8081,http://127.0.0.1:8081,http://localhost:5173
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    pids_limit: 100
+    mem_limit: 256m
+    cpus: 0.5
+    restart: unless-stopped
+    ports: ["127.0.0.1:3001:3000"]
+    networks: [backend]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+networks:
+  edge:
+    driver: bridge
+    internal: false
+  frontend:
+    driver: bridge
+    internal: true
+  # The bridge provides routing; namespace nftables enforces the outbound pins.
+  backend:
+    driver: bridge
+    internal: false
