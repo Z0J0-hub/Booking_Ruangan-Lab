@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { createApp } from './app.mjs';
+import { createJenkinsMonitor } from './jenkins-monitor.mjs';
 
 // Local Node runs share the root .env; existing runtime variables take precedence.
 config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) });
@@ -49,8 +50,8 @@ export async function start(env = process.env) {
       JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'
       AND c.relname IN ('profiles','rooms','bookings') AND c.relrowsecurity`);
     if (rows[0].count !== 3) throw new Error('RLS must be enabled on all application tables.');
-    const app = createApp({ pool, verifyToken, allowedOrigins: env.CORS_ORIGIN });
-    const server = app.listen(Number(env.PORT || 3000), '0.0.0.0', () => console.info('Booking API listening.'));
+    const app = createApp({ pool, verifyToken, allowedOrigins: env.CORS_ORIGIN, readJenkins: createJenkinsMonitor(env) });
+    const server = app.listen(Number(env.PORT || 3000), env.APP_BIND_HOST || '0.0.0.0', () => console.info('Booking API listening.'));
     const shutdown = () => server.close(() => { pool.end().catch(() => { process.exitCode = 1; }); });
     process.once('SIGTERM', shutdown);
     process.once('SIGINT', shutdown);

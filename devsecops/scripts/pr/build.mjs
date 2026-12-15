@@ -9,6 +9,7 @@ export function isBuildInput(name) {
     'package.json', 'package-lock.json',
     'database/supabase/baseline/initial_schema.sql',
     'database/supabase/migrations/least_privilege_migration.sql',
+    'database/supabase/migrations/monitoring_audit_summary.sql',
   ].includes(name);
 }
 export function validateReviewedBuild(source, files, trustedRoot = projectRoot) {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuthStore } from '@/features/auth';
 import {
+  Activity,
   LibraryBig,
   LayoutDashboard,
   CalendarDays,
@@ -12,12 +13,13 @@ import {
 import { LibraryDashboardPage } from '@/pages/LibraryDashboardPage';
 import { LibraryBookingsPage } from '@/pages/LibraryBookingsPage';
 import { RoomsPage } from '@/pages/RoomsPage';
+import { MonitoringDashboard } from '@/pages/MonitoringDashboard';
 
-type Page = 'dashboard' | 'bookings' | 'rooms';
+type Page = 'dashboard' | 'bookings' | 'rooms' | 'monitoring';
 
 export function AppShell() {
   const { user, signOut } = useAuthStore();
-  const [activePage, setActivePage] = useState<Page>('dashboard');
+  const [activePage, setActivePage] = useState<Page>(() => window.location.pathname === '/admin/monitoring' ? 'monitoring' : 'dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   if (!user) return null;
@@ -28,6 +30,7 @@ export function AppShell() {
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-5 h-5" />, show: true },
     { id: 'rooms', label: 'Ruangan', icon: <DoorOpen className="w-5 h-5" />, show: true },
     { id: 'bookings', label: isAdmin ? 'Kelola Sesi' : 'Booking Saya', icon: <CalendarDays className="w-5 h-5" />, show: true },
+    { id: 'monitoring', label: 'Monitoring', icon: <Activity className="w-5 h-5" />, show: isAdmin },
   ];
 
   const visibleNav = navItems.filter((n) => n.show);
@@ -69,6 +72,10 @@ export function AppShell() {
             <button
               key={item.id}
               onClick={() => {
+                if (item.id === 'monitoring' || window.location.pathname === '/admin/monitoring') {
+                  const path = item.id === 'monitoring' ? '/admin/monitoring' : '/';
+                  window.history.replaceState(null, '', path);
+                }
                 setActivePage(item.id);
                 setSidebarOpen(false);
               }}
@@ -127,6 +134,7 @@ export function AppShell() {
           {activePage === 'dashboard' && <LibraryDashboardPage onNavigate={setActivePage} />}
           {activePage === 'bookings' && <LibraryBookingsPage />}
           {activePage === 'rooms' && <RoomsPage />}
+          {activePage === 'monitoring' && (isAdmin ? <MonitoringDashboard key={user.id} /> : <LibraryDashboardPage onNavigate={setActivePage} />)}
         </main>
       </div>
     </div>

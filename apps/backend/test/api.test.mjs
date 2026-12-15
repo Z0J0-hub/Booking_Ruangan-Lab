@@ -11,7 +11,7 @@ const other = '22222222-2222-4222-8222-222222222222';
 const admin = '33333333-3333-4333-8333-333333333333';
 const room = '44444444-4444-4444-8444-444444444444';
 
-async function fixture(t) {
+async function fixture(t, { readJenkins } = {}) {
   const db = new PGlite({ extensions: { btree_gist } });
   await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth;
     CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, raw_user_meta_data jsonb DEFAULT '{}');
@@ -26,7 +26,7 @@ async function fixture(t) {
   const query = (sql, values) => db.query(sql, values);
   const pool = { query, connect: async () => ({ query, release() {} }) };
   const app = createApp({ pool, verifyToken: async (token) => [student, other, admin].includes(token) ? { id: token } : null,
-    now: () => new Date('2030-01-07T00:00:00Z') });
+    now: () => new Date('2030-01-07T00:00:00Z'), readJenkins });
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(async () => { await new Promise((resolve) => server.close(resolve)); await db.close(); });
@@ -111,4 +111,41 @@ test('health and authentication fail closed when dependencies are unavailable', 
   assert.equal((await fetch(`${url}/health`)).status, 503);
   assert.equal((await fetch(`${url}/api/bookings`, { headers: { Authorization: 'Bearer test' } })).status, 503);
   assert.equal((await fetch(`${url}/api/rooms`, { headers: { Origin: 'https://untrusted.invalid' } })).status, 403);
+});
+
+
+test('monitoring authorizes admins before reading Jenkins or returning operational data', async (t) => {
+  let jenkinsReads = 0;
+  const { db, request } = await fixture(t, { readJenkins: async () => {
+    jenkinsReads++;
+    return { status: 'available', builds: [] };
+  } });
+  const path = '/api/admin/monitoring';
+  assert.equal((await request(path)).status, 401);
+  assert.equal((await request(path, student)).status, 403);
+  assert.equal(jenkinsReads, 0);
+  const initial = await request(path, admin);
+  assert.equal(initial.status, 200);
+  assert.equal(initial.body.health.database, 'connected');
+  assert.deepEqual(initial.body.audit, { status: 'not_configured', events: [] });
+  assert.equal(jenkinsReads, 1);
+
+  await db.exec(await readFile(new URL('../../../database/supabase/migrations/monitoring_audit_summary.sql', import.meta.url), 'utf8'));
+  const input = { room_id: room, start_time: '2030-01-07T02:00:00Z', end_time: '2030-01-07T03:00:00Z', purpose: 'Study' };
+  assert.equal((await request('/api/bookings', student, 'POST', input)).status, 201);
+  const snapshot = await request(path, admin);
+  assert.equal(snapshot.status, 200);
+  assert.deepEqual(snapshot.body.bookings, { active: 0, pending: 1 });
+  assert.equal(snapshot.body.audit.status, 'available');
+  assert.equal(snapshot.body.audit.events.length, 1);
+  assert.deepEqual(Object.keys(snapshot.body.audit.events[0]).sort(), ['event_action', 'event_at']);
+
+  await db.exec("BEGIN; SET LOCAL ROLE authenticated");
+  await db.query("SELECT set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: student })]);
+  await assert.rejects(db.query('SELECT * FROM public.monitoring_audit_summary()'), { code: '42501' });
+  await db.exec('ROLLBACK');
+  await db.exec("BEGIN; SET LOCAL ROLE authenticated");
+  await db.query("SELECT set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: admin })]);
+  await assert.rejects(db.query('SELECT * FROM public.audit_logs'), { code: '42501' });
+  await db.exec('ROLLBACK');
 });

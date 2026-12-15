@@ -27,7 +27,7 @@ export async function asUser(pool, userId, operation) {
     throw error;
   } finally { connection.release(discard); }
 }
-export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhost:5173', now = () => new Date() }) {
+export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhost:5173', now = () => new Date(), readJenkins = async () => ({ status: 'not_configured', builds: [] }) }) {
   const app = express();
   app.disable('x-powered-by');
   const origins = allowedOrigins.split(',').map((origin) => origin.trim());
@@ -64,6 +64,26 @@ export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhos
     const { rows } = await db.query('SELECT role FROM public.profiles WHERE id = $1', [userId]);
     if (rows[0]?.role !== 'admin') throw fail(403, 'Akses khusus administrator.');
   }
+  app.get('/api/admin/monitoring', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const snapshot = await run(req, async db => {
+      await admin(db, req.userId);
+      const { rows: [bookings] } = await db.query(`SELECT
+        count(*) FILTER (WHERE status = 'in_progress' OR
+          (status = 'approved' AND start_time <= $1 AND end_time > $1))::int AS active,
+        count(*) FILTER (WHERE status = 'pending')::int AS pending
+        FROM public.bookings`, [now()]);
+      const { rows: [support] } = await db.query(
+        "SELECT to_regprocedure('public.monitoring_audit_summary()') IS NOT NULL AS available");
+      const audit = support.available
+        ? { status: 'available', events: (await db.query('SELECT * FROM public.monitoring_audit_summary()')).rows }
+        : { status: 'not_configured', events: [] };
+      return { bookings, audit };
+    });
+    const jenkins = await readJenkins();
+    res.json({ ...snapshot, jenkins, fetchedAt: now().toISOString(),
+      health: { database: 'connected', uptimeSeconds: Math.floor(process.uptime()), memoryBytes: process.memoryUsage.rss() } });
+  });
   app.get('/api/rooms', async (req, res) => {
     const result = await run(req, (db) => db.query('SELECT * FROM public.rooms ORDER BY name'));
     res.json(result.rows);

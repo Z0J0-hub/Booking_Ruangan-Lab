@@ -189,3 +189,30 @@ Tag baseline MySQL lama tidak ditimpa. Hasil scan lama bukan hasil scan image ba
 Setelah /health dan alur reservasi terbukti, simpan ukuran dan scan baseline baru.
 Barulah lakukan satu perubahan optimasi untuk perbandingan yang adil.
 Jangan menganggap image lolos keamanan sebelum Trivy memindai hasil build baru.
+
+
+## Monitoring administrator
+
+Buka **Monitoring** pada menu administrator atau gunakan `/admin/monitoring`.
+Frontend mengirim token sesi Supabase ke `GET /api/admin/monitoring` melalui
+gateway. Express memverifikasi token dan role administrator di PostgreSQL.
+Ringkasan reservasi memakai RLS. Health yang ditampilkan mencakup koneksi
+PostgreSQL, uptime API, dan RSS proses API.
+
+Migrasi opsional [monitoring_audit_summary.sql](../../database/supabase/migrations/monitoring_audit_summary.sql)
+menambahkan fungsi baca khusus admin yang hanya mengembalikan aksi dan waktu
+untuk delapan audit terkini. Terapkan secara terpisah setelah migrasi least
+privilege. Dashboard tetap menampilkan reservasi dan health jika fungsi itu
+belum tersedia. API tidak menjalankan migrasi saat startup.
+
+Untuk backend Node yang berjalan langsung pada mesin dengan akses Jenkins,
+atur `JENKINS_URL`, `JENKINS_JOB`, `JENKINS_USER`, dan `JENKINS_TOKEN` di
+environment privat backend atau .env root. Gunakan akun/token dengan izin baca
+pada job tersebut. HTTP hanya untuk localhost; alamat lain menggunakan HTTPS.
+Nama folder job dapat dipisahkan dengan garis miring. API hanya mengembalikan
+nomor, status, waktu, dan durasi build. Browser tidak menerima kredensial.
+
+Deploy Docker tiga service tetap memakai kebijakan egress yang ada. Koneksi
+Jenkins tidak dikonfigurasi di Compose, sehingga panel Jenkins menampilkan
+status belum dikonfigurasi pada topologi itu. Dashboard mengandalkan data
+aktual dan membedakan sumber yang belum dikonfigurasi dari sumber yang gagal.
