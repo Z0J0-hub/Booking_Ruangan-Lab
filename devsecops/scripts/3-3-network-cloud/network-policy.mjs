@@ -10,7 +10,6 @@ import { dockerRunner } from './firewall/docker.mjs';
 import { activatePair, helper, inspectPair, toolsTag } from './firewall/namespace.mjs';
 
 const directory = path.join(root, 'reports/network-cloud');
-const reportFile = path.join(directory, 'summary.json');
 const activeFile = environment => path.join(root, '.runtime', `network-policy-${environment}.json`);
 const inspect = (run, id) => JSON.parse(run(['container', 'inspect', id]))[0];
 
@@ -130,10 +129,10 @@ export async function verifyPair({ run, frontend, gateway, evidence, port, hostI
   return { checks: results, jenkinsVerified: controlBefore && hostIPs.length > 0 };
 }
 
-export async function main(args = process.argv.slice(2), run = dockerRunner()) {
+export async function main(args = process.argv.slice(2), run = dockerRunner(), { project, composeFile, runtimePort, expectedImages, reportDirectory = directory, useEnvFile = true } = {}) {
   let report = { status: 'error', exitCode: 2, timestamp: new Date().toISOString(), scope: 'Namespace nftables for the selected environment; local backend uses exact Supabase IPv4/port pins and no runtime DNS. No Windows firewall or cloud changes. This controller is not an image vulnerability gate.', checks: [] };
   const started = [];
-  mkdirSync(directory, { recursive: true });
+  mkdirSync(reportDirectory, { recursive: true });
   try {
     const [command = 'check', environment = 'local', ...extra] = args;
     if (extra.length || !['check', 'setup', 'up', 'verify', 'inspect', 'stop'].includes(command)) throw new Error('INVALID_POLICY_COMMAND');
@@ -151,21 +150,23 @@ export async function main(args = process.argv.slice(2), run = dockerRunner()) {
         report.toolsImageID = JSON.parse(run(['image', 'inspect', toolsTag]))[0].Id;
       } else {
         const envFile = path.join(root, '.env');
-        const compose = ['compose', ...(existsSync(envFile) ? ['--env-file', envFile] : []), '-f', deployment.file];
+        const compose = ['compose', ...(useEnvFile && existsSync(envFile) ? ['--env-file', envFile] : []), ...(project ? ['-p', project] : []), '-f', composeFile || deployment.file];
         if (command === 'up') {
           const raw = JSON.parse(run([...compose, 'config', '--format', 'json']));
           const image = raw.services.frontend.image;
           const identity = JSON.parse(run(['image', 'inspect', image]))[0];
+          if (expectedImages && identity.Id !== expectedImages.frontend) throw new Error('PR_RUNTIME_IMAGE_ID_MISMATCH');
           if (JSON.stringify(identity.Config.Entrypoint) !== JSON.stringify(gateEntrypoint)) throw new Error('GUARDED_IMAGE_REQUIRED_REBUILD_FRONTEND');
           const toolsImage = JSON.parse(run(['image', 'inspect', toolsTag]))[0].Id;
           const services = raw.services.backend ? ['frontend', 'gateway', 'backend'] : ['frontend', 'gateway'];
           const backendEndpoints = raw.services.backend ? await resolveBackendEndpoints(raw.services.backend.environment) : undefined;
           if (backendEndpoints) {
             const backendImage = JSON.parse(run(['image', 'inspect', raw.services.backend.image]))[0];
+            if (expectedImages && backendImage.Id !== expectedImages.backend) throw new Error('PR_RUNTIME_IMAGE_ID_MISMATCH');
             if (JSON.stringify(backendImage.Config.Entrypoint) !== JSON.stringify(backendEntrypoint) ||
               JSON.stringify(backendImage.Config.Cmd) !== JSON.stringify(backendCommand)) throw new Error('GUARDED_IMAGE_REQUIRED_REBUILD_BACKEND');
             mkdirSync(path.join(root, '.runtime'), { recursive: true });
-            const override = path.join(root, '.runtime', `network-policy-hosts-${environment}.json`);
+            const override = path.join(root, '.runtime', `network-policy-hosts-${project || environment}.json`);
             writeFileSync(override, JSON.stringify(endpointOverride(backendEndpoints)) + '\n');
             try { run([...compose, '-f', override, 'create', '--force-recreate', '--no-build', '--pull', 'never', ...services]); }
             finally { unlinkSync(override); }
@@ -173,24 +174,28 @@ export async function main(args = process.argv.slice(2), run = dockerRunner()) {
           const frontend = run([...compose, 'ps', '-a', '-q', 'frontend']);
           const gateway = run([...compose, 'ps', '-a', '-q', 'gateway']);
           const backend = raw.services.backend ? run([...compose, 'ps', '-a', '-q', 'backend']) : undefined;
+          if (expectedImages && (!backend || inspect(run, frontend).Image !== expectedImages.frontend ||
+            inspect(run, gateway).Image !== expectedImages.frontend || inspect(run, backend).Image !== expectedImages.backend)) {
+            throw new Error('PR_RUNTIME_IMAGE_ID_MISMATCH');
+          }
           started.push(frontend, gateway, ...(backend ? [backend] : []));
           run(['start', ...started]);
           const hostIPs = [...new Set(run(['exec', gateway, 'getent', 'hosts', 'host.docker.internal']).split(/\s+/).filter(value => isIP(value)))];
           const evidence = activatePair({ run, frontend, gateway, backend, backendEndpoints, toolsImage });
-          Object.assign(evidence, { frontend, gateway, hostIPs, environment, port: deployment.port,
+          Object.assign(evidence, { frontend, gateway, hostIPs, environment, port: runtimePort || deployment.port,
             composeSha256: sha256(JSON.stringify(raw)), dockerVersion: run(['version', '--format', '{{.Server.Version}}']),
             ipv6Routed: started.some(id => Object.values(inspect(run, id).NetworkSettings.Networks).some(network => !!network.GlobalIPv6Address)) });
           mkdirSync(path.join(root, '.runtime'), { recursive: true });
-          writeFileSync(activeFile(environment), JSON.stringify(evidence, null, 2) + '\n');
+          writeFileSync(activeFile(project || environment), JSON.stringify(evidence, null, 2) + '\n');
           // A host without Jenkins may deploy the policy, but cannot claim C1 verification.
-          const verification = await verifyPair({ run, frontend, gateway, evidence, port: deployment.port, hostIPs, requireJenkins: false });
+          const verification = await verifyPair({ run, frontend, gateway, evidence, port: runtimePort || deployment.port, hostIPs, requireJenkins: false });
           Object.assign(report, { evidence, ...verification, checks: [...checks, ...verification.checks] });
         } else if (command === 'stop') {
           const effective = JSON.parse(run([...compose, 'config', '--format', 'json']));
           run([...compose, 'stop', '--timeout', '5', 'gateway', 'frontend', ...(effective.services.backend ? ['backend'] : [])]);
           report.scope = 'Project services stopped; no unprotected rollback and no host firewall changes.';
         } else {
-          const evidence = JSON.parse(readFileSync(activeFile(environment), 'utf8'));
+          const evidence = JSON.parse(readFileSync(activeFile(project || environment), 'utf8'));
           const effective = JSON.parse(run([...compose, 'config', '--format', 'json']));
           const frontend = run([...compose, 'ps', '-q', 'frontend']); const gateway = run([...compose, 'ps', '-q', 'gateway']);
           if (effective.services.backend && run([...compose, 'ps', '-q', 'backend']) !== evidence.backend) throw new Error('NETWORK_POLICY_EVIDENCE_STALE');
@@ -200,7 +205,7 @@ export async function main(args = process.argv.slice(2), run = dockerRunner()) {
             report.containers = [frontend, gateway, ...(evidence.backend ? [evidence.backend] : [])].map(id => { const value = inspect(run, id); return { id, imageID: value.Image, startedAt: value.State.StartedAt, user: value.Config.User }; });
             report.evidence = evidence;
           } else {
-            const verification = await verifyPair({ run, frontend, gateway, evidence, port: deployment.port, hostIPs: evidence.hostIPs });
+            const verification = await verifyPair({ run, frontend, gateway, evidence, port: runtimePort || deployment.port, hostIPs: evidence.hostIPs });
             Object.assign(report, { evidence, ...verification, checks: [...checks, ...verification.checks] });
           }
         }
@@ -214,8 +219,8 @@ export async function main(args = process.argv.slice(2), run = dockerRunner()) {
     report.code = /^[A-Z_]+$/.test(error.message) ? error.message : 'NETWORK_POLICY_OPERATION_FAILED';
     if (error.checks) report.checks.push(...error.checks);
   }
-  writeFileSync(reportFile, JSON.stringify(report, null, 2) + '\n');
-  writeFileSync(path.join(directory, 'summary.txt'), `Network policy: ${report.status}\nExit: ${report.exitCode}\nChecks: ${report.checks.filter(check => check.passed).length}/${report.checks.length}\n${report.code || ''}\n`);
+  writeFileSync(path.join(reportDirectory, 'summary.json'), JSON.stringify(report, null, 2) + '\n');
+  writeFileSync(path.join(reportDirectory, 'summary.txt'), `Network policy: ${report.status}\nExit: ${report.exitCode}\nChecks: ${report.checks.filter(check => check.passed).length}/${report.checks.length}\n${report.code || ''}\n`);
   console.log(`Network policy: ${report.status}; checks=${report.checks.filter(check => check.passed).length}/${report.checks.length}; exit=${report.exitCode}; ${report.code || ''}`);
   return report;
 }

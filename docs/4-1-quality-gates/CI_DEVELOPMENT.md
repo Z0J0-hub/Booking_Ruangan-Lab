@@ -23,7 +23,7 @@ Urutan: siapkan pipeline → cari PR → siapkan scanner → ambil snapshot merg
 | Dependency | npm audit termasuk dependency development; HIGH/CRITICAL memblokir |
 | SAST | Semgrep dan ESLint; cakupan OWASP parsial, bukan sertifikasi |
 | Build | Hanya source/config/dependency sesuai baseline yang direview; perubahan lain memerlukan review |
-| Image | Runtime frontend Nginx Alpine Slim terpercaya; scan arsip image hasil build dengan Trivy 0.76.2 |
+| Image | Runtime frontend Nginx Alpine Slim dan backend Distroless dari resep tepercaya; scan kedua arsip image hasil build dengan Trivy 0.76.2 |
 | Gate image | HIGH/CRITICAL/UNKNOWN atau error memblokir; tidak memakai ignore-unfixed |
 | Database | Runner terpercaya menguji RLS/constraint/audit pada database yang disetujui, transaksi selalu rollback |
 
@@ -107,3 +107,32 @@ Job menyimpan laporan sanitasi dan identitas image di `reports/dast-release/`.
 Setelah pemeriksaan lulus, persetujuan produksi diperlukan. Promosi menggunakan
 kedua ID image yang sama, tanpa rebuild atau pull. Aktivasi dan verifikasi job
 live dilakukan pada lingkungan yang telah menyediakan kredensial dan data uji.
+
+
+## Runtime PR dan publikasi image
+
+Pada job `Jenkinsfile.dev`, tes backend kandidat menggunakan PGlite dan
+dependency dari checkout tepercaya. File backend yang dieksekusi, lockfile, dan
+SQL fixture harus cocok dengan baseline yang sudah di-review. Perubahan di luar
+baseline menghasilkan `BUILD_SOURCE_REVIEW_REQUIRED` dan memerlukan pembaruan
+revisi pipeline tepercaya setelah review.
+
+Sediakan Jenkins Credentials `pr-supabase-url`, `pr-supabase-public-key`, dan
+`pr-supabase-database-url` untuk project uji khusus PR. URL dan public key harus
+sesuai dengan parameter publik build frontend. URI PostgreSQL harus menunjuk
+project yang sama, melalui host direct project atau username pooler yang
+memuat referensi project. Job memakai Docker Engine Linux dan port loopback
+18082 untuk stack Compose sementara. Kedua image harus lulus gate
+HIGH/CRITICAL/UNKNOWN sebelum layanan dibuat. Runner memeriksa ID image,
+kesehatan gateway/API, dan aturan jaringan, lalu menurunkan stack uji.
+Bukti ada di `reports/image/`, termasuk subdirektori `network/` saat tahap
+runtime dicapai. DAST pasif frontend dan STRIDE tetap berjalan pada tahap terpisah.
+
+Job `Jenkinsfile` menerima checkout `origin/main` pada agent
+`windows-release`. Isi `DOCKER_REPOSITORY` dengan namespace Docker Hub yang
+diotorisasi. Gunakan `docker-hub-credentials` untuk login registry dan
+credential publik Supabase production yang juga dipakai pipeline release.
+Jalur publikasi memasang dependency root, frontend, dan backend, menjalankan
+gate source dan tes, lalu memindai kedua image hasil build. Keduanya harus
+lulus sebelum push. Tag registry mencantumkan commit dan nomor build.
+Promosi staging/produksi tetap berada di `Jenkinsfile.release`.

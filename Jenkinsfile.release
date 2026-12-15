@@ -22,12 +22,14 @@ pipeline {
                     env.RELEASE_TAG = "release-${java.util.UUID.randomUUID()}"
                 }
                 dir('reports/dast-release') { deleteDir() }
+                dir('reports/network-cloud') { deleteDir() }
             }
         }
 
         stage('Source security gates') {
             steps {
                 bat 'npm.cmd ci --no-audit --no-fund'
+                bat 'npm.cmd --prefix apps/frontend ci --no-audit --no-fund'
                 bat 'npm.cmd run ci:secrets:setup'
                 bat 'npm.cmd run ci:secrets'
                 bat 'npm.cmd run ci:sast:setup'
@@ -114,7 +116,7 @@ if (!$stagingHost -or !$productionHost -or $stagingHost -eq $productionHost -or 
 
     post {
         always {
-            archiveArtifacts artifacts: 'reports/dast-release/*.json,reports/dast-release/*.txt,reports/image/*summary.json,reports/image/*identity.json', allowEmptyArchive: true
+            archiveArtifacts artifacts: 'reports/dast-release/*.json,reports/dast-release/*.txt,reports/image/*summary.json,reports/image/*identity.json,reports/network-cloud/summary.*', allowEmptyArchive: true
         }
     }
 }

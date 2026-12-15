@@ -3,6 +3,10 @@ $ErrorActionPreference = 'Stop'
 $project = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
 Push-Location -LiteralPath $project
 $previousArchive = $env:IMAGE_TAR
+$imageTag = $env:CI_IMAGE_TAG
+$frontendImage = 'reservasi-frontend:local'
+$backendImage = 'reservasi-backend:local'
+$buildOverride = $null
 $composeEnvArgs = @()
 if (Test-Path -LiteralPath (Join-Path $project '.env')) {
     $composeEnvArgs = @('--env-file', (Join-Path $project '.env'))
@@ -36,19 +40,30 @@ try {
     # Tetap pindai image ketika audit dependency diblokir agar kedua laporan tersedia.
     & npm.cmd run ci:audit
     $auditExit = $LASTEXITCODE
-    & docker compose @composeEnvArgs -f devsecops/infra/compose/docker-compose.yml build frontend backend
+    $buildFiles = @('-f', 'devsecops/infra/compose/docker-compose.yml')
+    if ($imageTag) {
+        if ($Start -or $imageTag -cnotmatch '^ci-[a-f0-9-]{36}$') { throw 'Tag build CI tidak valid.' }
+        $frontendImage = "reservasi-frontend:$imageTag"
+        $backendImage = "reservasi-backend:$imageTag"
+        New-Item -ItemType Directory -Path .runtime/images -Force | Out-Null
+        $buildOverride = ".runtime/images/$imageTag.json"
+        @{ services = @{ frontend = @{ image = $frontendImage }; backend = @{ image = $backendImage } } } |
+            ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $buildOverride -Encoding UTF8
+        $buildFiles += @('-f', $buildOverride)
+    }
+    & docker compose @composeEnvArgs @buildFiles build frontend backend
     if ($LASTEXITCODE -ne 0) { throw 'Build image gagal.' }
-    $imageId = & docker image inspect reservasi-frontend:local --format '{{.Id}}'
+    $imageId = & docker image inspect $frontendImage --format '{{.Id}}'
     if ($LASTEXITCODE -ne 0) { throw 'Identitas image tidak dapat dibaca.' }
     New-Item -ItemType Directory -Path .runtime/images -Force | Out-Null
-    & docker image save --output .runtime/images/frontend.tar reservasi-frontend:local
+    & docker image save --output .runtime/images/frontend.tar $imageId
     if ($LASTEXITCODE -ne 0) { throw 'Export image gagal.' }
     $env:IMAGE_TAR = '.runtime/images/frontend.tar'
     & npm.cmd run ci:image
     $imageExit = $LASTEXITCODE
     $evidence = [ordered]@{
         scannedAt = [DateTime]::UtcNow.ToString('o')
-        image = 'reservasi-frontend:local'
+        image = $frontendImage
         imageId = $imageId.Trim()
         archiveSha256 = (Get-FileHash -LiteralPath .runtime/images/frontend.tar -Algorithm SHA256).Hash.ToLowerInvariant()
         dependencyAuditExitCode = $auditExit
@@ -56,9 +71,9 @@ try {
     }
     $evidence | ConvertTo-Json | Set-Content -LiteralPath reports/image/identity.json -Encoding UTF8
     Copy-Item -LiteralPath reports/image/summary.json -Destination reports/image/frontend-summary.json -Force
-    $backendImageId = & docker image inspect reservasi-backend:local --format '{{.Id}}'
+    $backendImageId = & docker image inspect $backendImage --format '{{.Id}}'
     if ($LASTEXITCODE -ne 0) { throw 'Identitas image backend tidak dapat dibaca.' }
-    & docker image save --output .runtime/images/backend.tar reservasi-backend:local
+    & docker image save --output .runtime/images/backend.tar $backendImageId
     if ($LASTEXITCODE -ne 0) { throw 'Export image backend gagal.' }
     $env:IMAGE_TAR = '.runtime/images/backend.tar'
     & npm.cmd run ci:image
@@ -66,7 +81,7 @@ try {
     Copy-Item -LiteralPath reports/image/summary.json -Destination reports/image/backend-summary.json -Force
     [ordered]@{
         scannedAt = [DateTime]::UtcNow.ToString('o')
-        image = 'reservasi-backend:local'
+        image = $backendImage
         imageId = $backendImageId.Trim()
         archiveSha256 = (Get-FileHash -LiteralPath .runtime/images/backend.tar -Algorithm SHA256).Hash.ToLowerInvariant()
         imageScanExitCode = $backendImageExit
@@ -76,9 +91,9 @@ try {
         throw 'Gate belum lolos. Periksa reports/image/frontend-summary.json, backend-summary.json, dan reports/audit/summary.json. Container tidak dijalankan oleh perintah ini.'
     }
     if ($Start) {
-        $currentId = & docker image inspect reservasi-frontend:local --format '{{.Id}}'
+        $currentId = & docker image inspect $frontendImage --format '{{.Id}}'
         if ($LASTEXITCODE -ne 0 -or $currentId.Trim() -ne $imageId.Trim()) { throw 'Image berubah setelah scan. Jalankan ulang scan.' }
-        $currentBackendId = & docker image inspect reservasi-backend:local --format '{{.Id}}'
+        $currentBackendId = & docker image inspect $backendImage --format '{{.Id}}'
         if ($LASTEXITCODE -ne 0 -or $currentBackendId.Trim() -ne $backendImageId.Trim()) { throw 'Image backend berubah setelah scan. Jalankan ulang scan.' }
         & node devsecops/scripts/3-3-network-cloud/network-policy.mjs setup
         if ($LASTEXITCODE -ne 0) { throw 'Helper network policy gagal dibangun.' }
@@ -126,6 +141,7 @@ try {
     }
     Write-Output 'Gate lolos. Laporan: reports/image/summary.json dan reports/image/identity.json.'
 } finally {
+    if ($buildOverride -and (Test-Path -LiteralPath $buildOverride)) { Remove-Item -LiteralPath $buildOverride }
     $env:IMAGE_TAR = $previousArchive
     Pop-Location
 }

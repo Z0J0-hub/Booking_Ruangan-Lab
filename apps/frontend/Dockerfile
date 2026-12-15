@@ -13,7 +13,7 @@ COPY --chown=node:node apps/frontend/src ./src
 
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_ANON_KEY
-RUN test -n "$VITE_SUPABASE_URL" && test -n "$VITE_SUPABASE_ANON_KEY"
+RUN node -e "if (!process.env.VITE_SUPABASE_URL || !process.env.VITE_SUPABASE_ANON_KEY) process.exit(1)"
 
 RUN npm run build
 

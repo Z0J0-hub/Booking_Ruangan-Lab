@@ -20,19 +20,28 @@ export function stageImageContext(source, destination, trustedRoot = projectRoot
     copyFileSync(path.join(trustedRoot, 'apps/frontend', name.endsWith('.conf') ? 'nginx/' + name : name), path.join(destination, 'apps/frontend', name.endsWith('.conf') ? 'nginx/' + name : name));
   }
 
-  function copyTree(from, to) {
-    const stat = lstatSync(from);
-    if (stat.isSymbolicLink()) throw new Error('UNSAFE_IMAGE_BUILD_OUTPUT');
-    if (stat.isDirectory()) {
-      mkdirSync(to);
-      for (const name of readdirSync(from)) copyTree(path.join(from, name), path.join(to, name));
-    } else if (stat.isFile()) {
-      copyFileSync(from, to);
-    } else {
-      throw new Error('UNSAFE_IMAGE_BUILD_OUTPUT');
-    }
-  }
   if (!lstatSync(path.join(source, 'apps/frontend/dist', 'index.html')).isFile()) throw new Error('PR_BUILD_OUTPUT_MISSING');
   copyTree(path.join(source, 'apps/frontend/dist'), path.join(destination, 'dist'));
 }
 
+
+function copyTree(from, to) {
+  const stat = lstatSync(from);
+  if (stat.isSymbolicLink()) throw new Error('UNSAFE_IMAGE_BUILD_OUTPUT');
+  if (stat.isDirectory()) {
+    mkdirSync(to);
+    for (const name of readdirSync(from)) copyTree(path.join(from, name), path.join(to, name));
+  } else if (stat.isFile()) {
+    copyFileSync(from, to);
+  } else {
+    throw new Error('UNSAFE_IMAGE_BUILD_OUTPUT');
+  }
+}
+
+export function stageBackendContext(source, destination, trustedRoot = projectRoot) {
+  const template = readFileSync(path.join(trustedRoot, 'apps/backend/Dockerfile.distroless'), 'utf8');
+  writeFileSync(path.join(destination, 'Dockerfile'), template);
+  for (const name of ['package.json', 'package-lock.json', 'src']) {
+    copyTree(path.join(source, 'apps/backend', name), path.join(destination, name));
+  }
+}

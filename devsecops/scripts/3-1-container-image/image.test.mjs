@@ -15,9 +15,16 @@ function fixture(t) {
   writeFileSync(path.join(source, 'apps/frontend', 'Dockerfile'), 'FROM alpine\nRUN untrusted-command');
   mkdirSync(path.join(root, 'apps/frontend/nginx'), { recursive: true });
   for (const name of ['Dockerfile', 'nginx.conf', 'nginx-main.conf', 'nginx-gateway.conf', 'start-policy.sh']) copyFileSync(new URL(`../../../apps/frontend/${name.endsWith('.conf') ? 'nginx/' + name : name}`, import.meta.url), path.join(root, 'apps/frontend', name.endsWith('.conf') ? 'nginx/' + name : name));
+  mkdirSync(path.join(source, 'apps/backend/src'), { recursive: true });
+  mkdirSync(path.join(root, 'apps/backend'), { recursive: true });
+  copyFileSync(new URL('../../../apps/backend/Dockerfile.distroless', import.meta.url), path.join(root, 'apps/backend/Dockerfile.distroless'));
+  for (const name of ['package.json', 'package-lock.json', 'src/server.mjs']) {
+    writeFileSync(path.join(source, 'apps/backend', name), '{}');
+  }
+  writeFileSync(path.join(source, 'apps/backend/Dockerfile.distroless'), 'FROM alpine\nRUN untrusted-command');
   const provenance = { merge: 'a'.repeat(40), scannerRevision: 'b'.repeat(40) };
   mkdirSync(path.join(source, 'reports', 'build'), { recursive: true });
-  writeFileSync(path.join(source, 'reports', 'build', 'summary.json'), JSON.stringify({ ...provenance, status: 'passed', exitCode: 0 }));
+  writeFileSync(path.join(source, 'reports', 'build', 'summary.json'), JSON.stringify({ ...provenance, status: 'passed', exitCode: 0, backendTests: 'passed' }));
   return { source, trustedRoot: root, provenance };
 }
 
@@ -48,26 +55,37 @@ test('exact exported image is scanned, blocking/error decisions preserved, and t
   const execute = (binary, args, options) => {
     calls.push(args);
     assert.equal(options.env.STRIDE_DATABASE_URL, undefined);
-    if (args[0] === 'image' && args[1] === 'save') writeFileSync(args[3], 'exact-image-bytes');
+    if (args[0] === 'build' && path.basename(args[3]) === 'backend') {
+      assert.deepEqual(readdirSync(args[3]).sort(), ['Dockerfile', 'package-lock.json', 'package.json', 'src']);
+      assert.match(readFileSync(path.join(args[3], 'Dockerfile'), 'utf8'), /^FROM gcr\.io\/distroless\/nodejs24-debian13:/m);
+    }
+    if (args[0] === 'image' && args[1] === 'save') {
+      assert.equal(args[4], `sha256:${'c'.repeat(64)}`);
+      writeFileSync(args[3], 'exact-image-bytes');
+    }
     return { status: 0, stdout: args[0] === 'info' ? 'linux\n' : args[1] === 'inspect' ? `sha256:${'c'.repeat(64)}\n` : '' };
   };
   for (const [status, exitCode] of [['passed', 0], ['blocked', 1], ['error', 2]]) {
     let runtimeCalls = 0;
-    const result = await runPrImage({ ...f, execute, verifier: async ({ image }) => {
+    const result = await runPrImage({ ...f, execute, verifier: async ({ images }) => {
       runtimeCalls++;
-      assert.equal(image, `sha256:${'c'.repeat(64)}`);
+      assert.equal(images.frontend.imageId, `sha256:${'c'.repeat(64)}`);
+      assert.equal(images.backend.imageId, `sha256:${'c'.repeat(64)}`);
       return { exitCode: 0 };
     }, scanner: (mode, options) => {
       assert.equal(mode, 'image');
       assert.equal(readFileSync(options.imageArchive, 'utf8'), 'exact-image-bytes');
-      return { status, exitCode, checks: 30, findings: [] };
+      return path.basename(options.imageArchive) === 'backend.tar'
+        ? { status, exitCode, checks: 30, findings: [] }
+        : { status: 'passed', exitCode: 0, checks: 30, findings: [] };
     } });
     assert.equal(result.status, status); assert.equal(result.exitCode, exitCode);
     assert.equal(runtimeCalls, exitCode === 0 ? 1 : 0);
-    assert.match(result.archiveSha256, /^[a-f0-9]{64}$/);
+    assert.match(result.images.frontend.archiveSha256, /^[a-f0-9]{64}$/);
+    assert.match(result.images.backend.archiveSha256, /^[a-f0-9]{64}$/);
     assert.deepEqual(readdirSync(path.join(f.trustedRoot, '.runtime', 'images')), []);
   }
-  assert.equal(calls.filter(args => args[0] === 'image' && args[1] === 'rm').length, 3);
+  assert.equal(calls.filter(args => args[0] === 'image' && args[1] === 'rm').length, 6);
   const results = Object.fromEntries(checks.map(name => [name, { status: 'passed', exitCode: 0 }]));
   delete results.image; assert.equal(checksComplete(results), false);
 });

@@ -32,7 +32,7 @@ function publish(state, category) {
   const source = path.join(state.source, 'reports', category);
   const destination = path.join(projectRoot, 'reports', category); mkdirSync(destination, { recursive: true });
   const allowed = { secrets: ['summary.json', 'summary.txt', 'findings.json'], infra: ['summary.json'], audit: ['summary.json', 'summary.txt', 'summary.html', 'frontend.txt', 'ringkasan.txt'],
-    sast: ['summary.json', 'summary.txt', 'summary.html', 'findings.json', 'coverage.json', 'policy.json', 'semgrep.json', 'groups.json', 'inventory.json', 'ringkasan.txt'], build: ['summary.json', 'summary.txt'], image: ['summary.json', 'summary.txt'], dast: ['summary.json', 'summary.txt'], stride: ['summary.json', 'summary.txt', 'junit.xml'] };
+    sast: ['summary.json', 'summary.txt', 'summary.html', 'findings.json', 'coverage.json', 'policy.json', 'semgrep.json', 'groups.json', 'inventory.json', 'ringkasan.txt'], build: ['summary.json', 'summary.txt'], image: ['summary.json', 'summary.txt', 'frontend/summary.json', 'backend/summary.json', 'network/summary.json', 'network/summary.txt'], dast: ['summary.json', 'summary.txt'], stride: ['summary.json', 'summary.txt', 'junit.xml'] };
   const names = category === 'audit' ? [...allowed.audit, 'backend.txt', 'devsecops.txt',
     ...['frontend', 'backend', 'devsecops'].map(target => `${target}/summary.json`)] : allowed[category];
   for (const name of names) {
@@ -55,7 +55,7 @@ export async function executeCheck(command) {
       writeFileSync(contextFile, JSON.stringify(state));
       save({ status: 'running', exitCode: 2, number: plan.number, source: plan.source, target: plan.target, head: plan.head, base: plan.base,
         merge: snapshot.merge, scannerRevision: plan.scannerRevision, checks: {}, sourceFiles: snapshot.files.length,
-        scope: 'Actual PR merge files; static scans, frontend build, exact image scan, passive DAST against temporary loopback frontend staging, and rollback-only tests of the approved development database.' });
+        scope: 'Actual PR merge files; static scans, backend tests, frontend build, exact frontend and backend image scans, temporary three-service policy verification, passive DAST against temporary loopback frontend staging, and rollback-only tests of the approved development database.' });
     } catch (error) { rmSync(work, { recursive: true, force: true }); throw error; }
     return 0;
   }

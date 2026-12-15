@@ -149,14 +149,20 @@ if errorlevel 1 exit /b 1
                     bat 'node devsecops/scripts/pr/check.mjs sast'
                 }
 
-                stage('Build development') {
+                stage('Tes backend kandidat dan build frontend') {
                     bat 'node devsecops/scripts/pr/check.mjs build'
                 }
 
                 stage('Container Image Scanning - Trivy') {
-                    echo 'Gate image frontend/gateway Nginx Alpine Slim memblokir HIGH, CRITICAL, UNKNOWN, dan error scan. Tes segmentasi runtime gateway/frontend berjalan setelah image lolos scan.'
+                    echo 'Memindai image frontend/gateway dan backend Distroless. Runtime tiga service dimulai setelah kedua image lolos.'
                     bat 'npm.cmd run network:policy:setup'
-                    bat 'node devsecops/scripts/pr/check.mjs image'
+                    withCredentials([
+                        string(credentialsId: 'pr-supabase-url', variable: 'PR_SUPABASE_URL'),
+                        string(credentialsId: 'pr-supabase-public-key', variable: 'PR_SUPABASE_PUBLIC_KEY'),
+                        string(credentialsId: 'pr-supabase-database-url', variable: 'PR_DATABASE_URL')
+                    ]) {
+                        bat 'node devsecops/scripts/pr/check.mjs image'
+                    }
                 }
 
                 stage('Staging PR dan DAST pasif') {
@@ -207,6 +213,9 @@ node devsecops/scripts/pr/check.mjs stride
                         'reports/sast/*',
                         'reports/build/**',
                         'reports/image/summary.*',
+                        'reports/image/frontend/summary.json',
+                        'reports/image/backend/summary.json',
+                        'reports/image/network/summary.*',
                         'reports/dast/summary.*',
                         'reports/network-cloud/*',
                         'reports/stride/*'

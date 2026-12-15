@@ -4,12 +4,12 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync
 import path from 'node:path';
 import { projectRoot } from '../pr/plan.mjs';
 import { runInfra } from '../shared/trivy.mjs';
-import { stageImageContext } from './context.mjs';
-import { verifySegmentation } from '../3-3-network-cloud/verify-runtime.mjs';
+import { stageBackendContext, stageImageContext } from './context.mjs';
+import { verifyPrRuntime } from '../3-3-network-cloud/verify-pr-runtime.mjs';
 
 export { stageImageContext } from './context.mjs';
 
-export async function runPrImage({ source, provenance, trustedRoot = projectRoot, execute = spawnSync, scanner = runInfra, verifier = verifySegmentation }) {
+export async function runPrImage({ source, provenance, trustedRoot = projectRoot, execute = spawnSync, scanner = runInfra, verifier = verifyPrRuntime }) {
   const directory = path.join(source, 'reports', 'image');
   mkdirSync(directory, { recursive: true });
   const report = {
@@ -18,16 +18,19 @@ export async function runPrImage({ source, provenance, trustedRoot = projectRoot
     ...provenance,
     checks: 0,
     findings: [],
+    images: {},
     deployment: false,
-    scope: 'PR development build dist packaged with pinned trusted Nginx runtime; exact image scan and temporary gateway/frontend segmentation tests. No PR Dockerfile execution or deployment.',
+    scope: 'Reviewed PR frontend and Distroless backend built with trusted recipes, scanned by immutable image ID, and tested with temporary three-service segmentation.',
   };
-  let scratch, image, env, docker;
+  let scratch, env, docker;
+  const tags = [];
 
   try {
     const build = JSON.parse(readFileSync(path.join(source, 'reports', 'build', 'summary.json'), 'utf8'));
     if (
       build.status !== 'passed' ||
       build.exitCode !== 0 ||
+      build.backendTests !== 'passed' ||
       build.merge !== provenance.merge ||
       build.scannerRevision !== provenance.scannerRevision
     ) {
@@ -66,23 +69,28 @@ export async function runPrImage({ source, provenance, trustedRoot = projectRoot
     const store = path.join(trustedRoot, '.runtime', 'images');
     mkdirSync(store, { recursive: true });
     scratch = mkdtempSync(path.join(store, 'pr-'));
-    const context = path.join(scratch, 'context');
-    mkdirSync(context);
-    stageImageContext(source, context, trustedRoot);
-
-    image = `reservasi-pr:${path.basename(scratch).toLowerCase()}`;
-    run(['build', '--tag', image, context]);
-    report.image = image;
-    report.imageId = run(['image', 'inspect', image, '--format', '{{.Id}}']);
-    if (!/^sha256:[a-f0-9]{64}$/.test(report.imageId)) throw new Error('INVALID_BUILT_IMAGE_ID');
-
-    const archive = path.join(scratch, 'frontend.tar');
-    run(['image', 'save', '--output', archive, image]);
-    report.archiveSha256 = createHash('sha256').update(readFileSync(archive)).digest('hex');
-    const scanned = scanner('image', { sourceRoot: source, imageArchive: archive, scannerEnv: env });
-    Object.assign(report, scanned, provenance, { scope: report.scope, deployment: false });
+    for (const [role, stageContext] of [['frontend', stageImageContext], ['backend', stageBackendContext]]) {
+      const context = path.join(scratch, role);
+      mkdirSync(context);
+      stageContext(source, context, trustedRoot);
+      const tag = `reservasi-${role}:${path.basename(scratch).toLowerCase()}`;
+      tags.push(tag);
+      run(['build', '--tag', tag, context]);
+      const imageId = run(['image', 'inspect', tag, '--format', '{{.Id}}']);
+      if (!/^sha256:[a-f0-9]{64}$/.test(imageId)) throw new Error('INVALID_BUILT_IMAGE_ID');
+      const archive = path.join(scratch, `${role}.tar`);
+      run(['image', 'save', '--output', archive, imageId]);
+      const archiveSha256 = createHash('sha256').update(readFileSync(archive)).digest('hex');
+      const scanned = scanner('image', { sourceRoot: source, imageArchive: archive, scannerEnv: env,
+        reportDirectory: path.join(directory, role) });
+      report.images[role] = { ...scanned, tag, imageId, archiveSha256 };
+      report.checks += scanned.checks;
+      report.findings.push(...scanned.findings.map(finding => ({ ...finding, role })));
+    }
+    report.exitCode = Math.max(...Object.values(report.images).map(image => image.exitCode));
+    report.status = ['passed', 'blocked', 'error'][report.exitCode];
     if (report.exitCode === 0) {
-      const runtime = await verifier({ image: report.imageId, run });
+      const runtime = await verifier({ images: report.images, run, directory });
       report.networkPolicy = runtime;
       if (runtime.exitCode !== 0) {
         report.status = runtime.exitCode === 1 ? 'blocked' : 'error';
@@ -95,10 +103,10 @@ export async function runPrImage({ source, provenance, trustedRoot = projectRoot
     report.status = 'error';
     report.exitCode = 2;
   } finally {
-    if (image) execute(docker, ['image', 'rm', image], { cwd: trustedRoot, env, windowsHide: true, encoding: 'utf8', timeout: 30_000 });
+    for (const tag of tags) execute(docker, ['image', 'rm', tag], { cwd: trustedRoot, env, windowsHide: true, encoding: 'utf8', timeout: 30_000 });
     if (scratch) rmSync(scratch, { recursive: true, force: true });
     writeFileSync(path.join(directory, 'summary.json'), JSON.stringify(report, null, 2) + '\n');
-    writeFileSync(path.join(directory, 'summary.txt'), `Image PR: ${report.status}\nMerge: ${provenance.merge}\nImage ID: ${report.imageId || '-'}\nChecks: ${report.checks}\nFindings: ${report.findings.length}\n${report.code || ''}\nDeployment: tidak\n`);
+    writeFileSync(path.join(directory, 'summary.txt'), `Image PR: ${report.status}\nMerge: ${provenance.merge}\nFrontend: ${report.images.frontend?.imageId || '-'}\nBackend: ${report.images.backend?.imageId || '-'}\nChecks: ${report.checks}\nFindings: ${report.findings.length}\n${report.code || ''}\nDeployment: tidak\n`);
   }
   console.log(`Image PR: ${report.status}; checks=${report.checks}; findings=${report.findings.length}; code=${report.code || '-'}; laporan reports/image/summary.json.`);
   return report;
