@@ -42,7 +42,8 @@ try {
   report.checks.writeToApplicationDenied = true;
   let ready = false;
   for (let attempt=0;attempt<15;attempt++) {
-    try { ready = (await fetch('http://127.0.0.1:8081/health',{signal:AbortSignal.timeout(2000)})).ok; } catch {}
+    ready = await fetch('http://127.0.0.1:8081/health', { signal: AbortSignal.timeout(2000) })
+      .then(response => response.ok).catch(() => false);
     if (ready) break;
     await new Promise(resolve=>setTimeout(resolve,1000));
   }

@@ -62,8 +62,7 @@ try {
     }
   }
 } catch(error) {
-  let rolledBack = false;
-  if(transaction) { try { await client.query('ROLLBACK'); rolledBack = true; } catch {} }
+  const rolledBack = transaction ? await client.query('ROLLBACK').then(() => true, () => false) : false;
   const code = /^[A-Z0-9_]+$/.test(error.code || '') ? error.code : 'CONFIG_OR_QUERY_ERROR';
   if (mode !== 'inspect') writeFileSync('reports/least-privilege/live.json',JSON.stringify({ status:'error',mode,migrationCommitted:false,fixturesRolledBack:rolledBack,code },null,2));
   console.error('LEAST_PRIVILEGE_DATABASE_ERROR: ' + code);

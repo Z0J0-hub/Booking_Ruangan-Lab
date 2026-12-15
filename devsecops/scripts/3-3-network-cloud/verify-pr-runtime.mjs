@@ -18,6 +18,9 @@ export async function verifyPrRuntime({ images, directory }) {
     reportDirectory: path.join(directory, 'network'), useEnvFile: false };
   let compose, ownsCompose = false;
   try {
+    if (!process.env.PR_SUPABASE_URL || !process.env.PR_SUPABASE_PUBLIC_KEY || !process.env.PR_DATABASE_URL) {
+      throw new Error('PR_SUPABASE_RUNTIME_NOT_CONFIGURED');
+    }
     const config = validateConfig({ VITE_SUPABASE_URL: process.env.PR_SUPABASE_URL, VITE_SUPABASE_ANON_KEY: process.env.PR_SUPABASE_PUBLIC_KEY });
     const buildConfig = validateConfig(process.env);
     if (config.url !== buildConfig.url || config.key !== buildConfig.key) throw new Error('PR_SUPABASE_BUILD_RUNTIME_MISMATCH');

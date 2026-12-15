@@ -136,3 +136,26 @@ Jalur publikasi memasang dependency root, frontend, dan backend, menjalankan
 gate source dan tes, lalu memindai kedua image hasil build. Keduanya harus
 lulus sebelum push. Tag registry mencantumkan commit dan nomor build.
 Promosi staging/produksi tetap berada di `Jenkinsfile.release`.
+
+
+## Branch demo berbasis refactor
+
+Gunakan `Jenkinsfile.demo` pada job demonstrasi khusus yang melakukan checkout
+branch demo. Agent memakai label `windows-release`. Parameter URL dan key
+menerima konfigurasi publik Supabase untuk build. Tidak ada deployment,
+publikasi image, atau koneksi database Supabase dalam job demonstrasi.
+Tes aplikasi dan backend yang memakai PostgreSQL dijalankan dengan PGlite.
+
+- `demo/source-verified` menjalankan secret detection, SAST, SCA, hardening
+  IaC, lint, typecheck, tes, dan build frontend. Cakupan job berhenti pada
+  pemeriksaan source dan build frontend. Gate image release berada di pipeline
+  terpisah.
+- `demo/image-gate` menjalankan tiga tahap yang sama, lalu menambah build dan
+  scan kedua image sebagai tahap keempat. Hasil scanner menentukan hasil job.
+  Jika Trivy masih menemukan tiga UNKNOWN pada libc6 di backend Distroless,
+  job berhenti di tahap keempat setelah tiga tahap selesai. Angka 75% dihitung
+  dari tahapan demo yang selesai, bukan waktu eksekusi atau persentase pipeline PR.
+
+Kedua branch memakai aturan scanner proyek tanpa pengecualian tambahan.
+`Jenkinsfile.dev`, `Jenkinsfile.release`, dan `Jenkinsfile` tetap menjadi
+pipeline PR, release, dan publikasi image.

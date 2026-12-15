@@ -166,8 +166,12 @@ export function activatePair({ run, frontend: frontendID, gateway: gatewayID, ba
     }
     return report;
   } catch (error) {
-    // Stop every service on any partial apply; do not remove host rules.
-    for (const id of [gatewayID, frontendID, ...(backendID ? [backendID] : [])]) { try { run(['stop', '--time', '1', id]); } catch {} }
+    const stopFailures = [];
+    for (const id of [gatewayID, frontendID, ...(backendID ? [backendID] : [])]) {
+      try { run(['stop', '--time', '1', id]); }
+      catch { stopFailures.push(id); }
+    }
+    if (stopFailures.length) error.stopFailures = stopFailures.length;
     throw error;
   }
 }

@@ -16,8 +16,7 @@ export async function waitForPolicy({ token = bootToken, marker = () => readFile
   sleep = delay, attempts = 120 } = {}) {
   const expected = await token();
   for (let attempt = 0; attempt < attempts; attempt++) {
-    let current;
-    try { current = await marker(); } catch { /* Missing marker keeps startup closed. */ }
+    const current = await Promise.resolve().then(marker).catch(() => undefined);
     if (current?.trim() === expected) return;
     await sleep(1000);
   }
