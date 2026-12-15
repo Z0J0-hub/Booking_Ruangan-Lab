@@ -23,6 +23,32 @@ function fixture(t) {
 }
 
 const tool = async () => 'test-scanner';
+
+test('push scanning covers complete pushed ancestry while explicit history scanning retains all refs', async t => {
+  const root = fixture(t);
+  const git = args => {
+    const result = spawnSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true });
+    assert.equal(result.status, 0);
+    return result.stdout.trim();
+  };
+  git(['add', '.']);
+  git(['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--quiet', '-m', 'fixture']);
+  const head = git(['rev-parse', 'HEAD']);
+  const pushed = await runSecretScan({ root, tool, mode: 'history', commitRefs: [head],
+    runner: fakeScanner((_source, args) => {
+      assert.ok(args.includes(`--log-opts=${head}`));
+      assert.ok(!args.some(arg => arg.includes('--all')));
+    }) });
+  assert.equal(pushed.status, 'passed');
+  assert.equal(pushed.scannedCommits, 1);
+  const history = await runSecretScan({ root, tool, mode: 'history',
+    runner: fakeScanner((_source, args) => assert.ok(args.includes('--log-opts=--all')),
+      [{ RuleID: 'history-secret', File: 'app.js', StartLine: 1 }]) });
+  assert.equal(history.status, 'blocked');
+  const invalid = await runSecretScan({ root, tool, mode: 'history', commitRefs: ['HEAD --all'],
+    runner: () => { throw new Error('SCANNER_MUST_NOT_RUN'); } });
+  assert.equal(invalid.status, 'error');
+});
 function fakeScanner(inspect = () => {}, findings = []) {
   return (_binary, args, options) => {
     const source = args[1];

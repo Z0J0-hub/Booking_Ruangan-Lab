@@ -78,7 +78,7 @@ export async function runSecretScan({ root = projectRoot, tool = ensureGitleaks,
   // Replace old results before any operation that can fail.
   const result = {
     status: 'error', exitCode: 2, tool: 'gitleaks', version: GITLEAKS_VERSION,
-    ...provenance, scope: mode === 'history' ? 'All locally available Git refs/history; no remote branch protection.' : mode === 'staged' ? 'Full staged Git index blobs; working tree changes cannot hide staged secrets.' : files ? 'Actual PR merge snapshot; trusted scanner configuration; no PR scripts or history.' : 'working-tree tracked and non-ignored new files; no Git history',
+    ...provenance, scope: mode === 'history' ? (commitRefs.length ? 'Complete ancestry of the explicitly pushed commit tips; unrelated refs excluded.' : 'All locally available Git refs/history; no remote branch protection.') : mode === 'staged' ? 'Full staged Git index blobs; working tree changes cannot hide staged secrets.' : files ? 'Actual PR merge snapshot; trusted scanner configuration; no PR scripts or history.' : 'working-tree tracked and non-ignored new files; no Git history',
     scannedFiles: 0, findings: [],
   };
   const save = () => {
@@ -100,7 +100,7 @@ export async function runSecretScan({ root = projectRoot, tool = ensureGitleaks,
     if (!Array.isArray(commitRefs) || commitRefs.length > 100 || commitRefs.some(ref => !/^[a-f0-9]{40}$/.test(ref))) throw new Error('Invalid pushed commit reference.');
     let names;
     if (mode === 'history') {
-      const count = spawnSync('git', ['rev-list', '--all', '--count'], { cwd: root, windowsHide: true, encoding: 'utf8', timeout: 30_000 });
+      const count = spawnSync('git', ['rev-list', '--count', ...(commitRefs.length ? commitRefs : ['--all'])], { cwd: root, windowsHide: true, encoding: 'utf8', timeout: 30_000 });
       if (count.status !== 0 || !/^\d+\s*$/.test(count.stdout) || Number(count.stdout) < 1) throw new Error('No Git history available to scan.');
       result.scannedCommits = Number(count.stdout);
       names = collectFiles(root).filter(name => !name.startsWith('reports/'));
@@ -117,7 +117,7 @@ export async function runSecretScan({ root = projectRoot, tool = ensureGitleaks,
     const ignoreFile = path.join(scratch, 'empty.gitleaksignore');
     writeFileSync(ignoreFile, '');
     const execution = runner(binary, [
-      mode === 'history' ? 'git' : 'dir', mode === 'history' ? root : snapshot, ...(mode === 'history' ? [`--log-opts=--all${commitRefs.length ? ' ' + commitRefs.join(' ') : ''}`] : []), '--config', configFile,
+      mode === 'history' ? 'git' : 'dir', mode === 'history' ? root : snapshot, ...(mode === 'history' ? [`--log-opts=${commitRefs.length ? commitRefs.join(' ') : '--all'}`] : []), '--config', configFile,
       '--report-format=json', '--report-path', rawReport,
       '--redact=100', '--exit-code=10', '--no-banner', '--no-color',
       '--ignore-gitleaks-allow', '--gitleaks-ignore-path', ignoreFile,
