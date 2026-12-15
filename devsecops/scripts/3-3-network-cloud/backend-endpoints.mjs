@@ -11,7 +11,9 @@ export function configuredEndpoints(env) {
     if (auth.protocol !== 'https:' || auth.username || auth.password || auth.search || auth.hash ||
       auth.pathname !== '/' || (auth.port && auth.port !== '443') ||
       !/^[a-z0-9-]+\.supabase\.co$/.test(auth.hostname)) throw new Error();
-    const pooler = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.pooler\.supabase\.com$/.test(database.hostname);
+    const poolerSuffix = '.pooler.supabase.com';
+    const pooler = database.hostname.endsWith(poolerSuffix) &&
+      database.hostname.slice(0, -poolerSuffix.length).split('.').every(label => /^[a-z0-9-]+$/.test(label));
     const direct = /^db\.[a-z0-9-]+\.supabase\.co$/.test(database.hostname);
     const port = Number(database.port || 5432);
     if (!['postgres:', 'postgresql:'].includes(database.protocol) || (!pooler && !direct) ||

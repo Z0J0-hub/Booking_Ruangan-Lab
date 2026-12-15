@@ -1,0 +1,75 @@
+pipeline {
+    agent { label 'windows-release' }
+
+    parameters {
+        string(name: 'SUPABASE_URL', defaultValue: '', trim: true, description: 'URL publik Supabase untuk build demo.')
+        string(name: 'SUPABASE_PUBLIC_KEY', defaultValue: '', trim: true, description: 'Publishable key atau anon key publik untuk build demo.')
+    }
+
+    options {
+        skipDefaultCheckout()
+        disableConcurrentBuilds()
+        timeout(time: 45, unit: 'MINUTES')
+        timestamps()
+    }
+
+    environment {
+        DEMO_IMAGE_GATE = 'true'
+    }
+
+    stages {
+        stage('Checkout dan dependency') {
+            steps {
+                checkout scm
+                dir('reports') { deleteDir() }
+                script {
+                    env.VITE_SUPABASE_URL = params.SUPABASE_URL ?: env.CI_SUPABASE_URL ?: ''
+                    env.VITE_SUPABASE_ANON_KEY = params.SUPABASE_PUBLIC_KEY ?: env.CI_SUPABASE_PUBLIC_KEY ?: ''
+                    env.CI_IMAGE_TAG = "ci-${java.util.UUID.randomUUID()}"
+                }
+                bat 'npm.cmd ci --no-audit --no-fund'
+                bat 'npm.cmd --prefix apps/frontend ci --no-audit --no-fund'
+                bat 'npm.cmd --prefix apps/backend ci --no-audit --no-fund'
+            }
+        }
+
+        stage('Secret, SAST, dependency dan IaC') {
+            steps {
+                bat 'npm.cmd run ci:secrets:setup'
+                bat 'npm.cmd run ci:secrets'
+                bat 'npm.cmd run ci:sast:setup'
+                bat 'npm.cmd run ci:sast'
+                bat 'npm.cmd run ci:audit'
+                bat 'npm.cmd run ci:infra:setup'
+                bat 'npm.cmd run ci:infra'
+            }
+        }
+
+        stage('Tes dan build') {
+            steps {
+                bat 'npm.cmd run lint'
+                bat 'npm.cmd run typecheck'
+                bat 'npm.cmd run test:ci'
+                bat 'npm.cmd run test:app'
+                bat 'npm.cmd run test:backend'
+                bat 'npm.cmd run supabase:check -- --mode=production'
+                bat 'npm.cmd run build'
+            }
+        }
+
+        stage('Gate image frontend dan backend') {
+            when {
+                environment name: 'DEMO_IMAGE_GATE', value: 'true'
+            }
+            steps {
+                bat 'npm.cmd run docker:scan'
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'reports/secrets/summary.*,reports/sast/summary.*,reports/audit/summary.*,reports/infra/summary.json,reports/image/*summary.json,reports/image/*identity.json', allowEmptyArchive: true, fingerprint: true
+        }
+    }
+}

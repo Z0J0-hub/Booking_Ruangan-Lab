@@ -25,10 +25,10 @@ function healthy(run, container) {
 
 async function hostHealthy(port) {
   for (let attempt = 0; attempt < 15; attempt++) {
-    try {
-      const response = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(3000) });
-      if (response.ok && (await response.text()).trim() === 'healthy') return true;
-    } catch {}
+    const ready = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(3000) })
+      .then(async response => response.ok && (await response.text()).trim() === 'healthy')
+      .catch(() => false);
+    if (ready) return true;
     await new Promise(resolve => setTimeout(resolve, 300));
   }
   return false;
@@ -73,8 +73,9 @@ export async function verifySegmentation({ image, run = dockerRunner(), log = co
       const gateway = create(`${name}-gateway`, edge, ['--publish', '127.0.0.1::8080'], gatewayCommand);
       run(['network', 'connect', backend, gateway]);
       run(['start', gateway]);
-      let hostIPs = [];
-      try { hostIPs = [...new Set(run(['exec', gateway, 'getent', 'hosts', 'host.docker.internal']).split(/\s+/).filter(value => isIP(value)))]; } catch {}
+      const hosts = await Promise.resolve().then(() => run(['exec', gateway, 'getent', 'hosts', 'host.docker.internal']))
+        .catch(() => '');
+      const hostIPs = [...new Set(hosts.split(/\s+/).filter(value => isIP(value)))];
       const frontBefore = inspect(frontend);
       const frontendIP = Object.values(frontBefore.NetworkSettings.Networks)[0].IPAddress;
       run(['exec', '-d', frontend, 'sh', '-c', 'while :; do nc -l -p 9090 >/dev/null; done']);

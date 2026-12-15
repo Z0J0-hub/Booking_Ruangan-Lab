@@ -32,10 +32,10 @@ export function nodeTcpProbe(run, source, target, port) {
 
 async function httpHealth(url) {
   for (let attempt = 0; attempt < 20; attempt++) {
-    try {
-      const response = await fetch(`${url}/health`, { signal: AbortSignal.timeout(2000) });
-      if (response.status === 200 && (await response.text()).trim() === 'healthy') return true;
-    } catch {}
+    const healthy = await fetch(`${url}/health`, { signal: AbortSignal.timeout(2000) })
+      .then(async response => response.status === 200 && (await response.text()).trim() === 'healthy')
+      .catch(() => false);
+    if (healthy) return true;
     await new Promise(resolve => setTimeout(resolve, 250));
   }
   return false;
@@ -93,10 +93,9 @@ export async function verifyPair({ run, frontend, gateway, evidence, port, hostI
     check('frontend cannot reach backend TCP 3000', !tcpProbe(run, frontend, pair.endpoints.backendIP, 3000));
     let apiHealthy = false;
     for (let attempt = 0; attempt < 20 && !apiHealthy; attempt++) {
-      try {
-        const response = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(2000) });
-        apiHealthy = response.ok && (await response.json()).status === 'ok';
-      } catch { /* The API may still be connecting to PostgreSQL. */ }
+      apiHealthy = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(2000) })
+        .then(async response => response.ok && (await response.json()).status === 'ok')
+        .catch(() => false);
       if (!apiHealthy) await new Promise(resolve => setTimeout(resolve, 250));
     }
     check('backend and database healthy through gateway API route', apiHealthy);
@@ -213,7 +212,12 @@ export async function main(args = process.argv.slice(2), run = dockerRunner(), {
     }
     report.status = 'passed'; report.exitCode = 0;
   } catch (error) {
-    for (const id of started) { try { run(['stop', '--time', '1', id]); } catch { /* Preserve the original failure. */ } }
+    let stopFailures = 0;
+    for (const id of started) {
+      try { run(['stop', '--time', '1', id]); }
+      catch { stopFailures++; }
+    }
+    if (stopFailures) report.stopFailures = stopFailures;
     report.status = error.exitCode === 1 || error.message === 'NETWORK_POLICY_VIOLATION' ? 'blocked' : 'error';
     report.exitCode = report.status === 'blocked' ? 1 : 2;
     report.code = /^[A-Z_]+$/.test(error.message) ? error.message : 'NETWORK_POLICY_OPERATION_FAILED';
