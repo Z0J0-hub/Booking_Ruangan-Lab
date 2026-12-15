@@ -14,7 +14,7 @@ pipeline {
     }
 
     environment {
-        DEMO_IMAGE_GATE = 'false'
+        DEMO_IMAGE_GATE = 'true'
     }
 
     stages {
