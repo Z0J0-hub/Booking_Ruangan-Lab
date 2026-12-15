@@ -109,5 +109,10 @@ export async function runPrImage({ source, provenance, trustedRoot = projectRoot
     writeFileSync(path.join(directory, 'summary.txt'), `Image PR: ${report.status}\nMerge: ${provenance.merge}\nFrontend: ${report.images.frontend?.imageId || '-'}\nBackend: ${report.images.backend?.imageId || '-'}\nChecks: ${report.checks}\nFindings: ${report.findings.length}\n${report.code || ''}\nDeployment: tidak\n`);
   }
   console.log(`Image PR: ${report.status}; checks=${report.checks}; findings=${report.findings.length}; code=${report.code || '-'}; laporan reports/image/summary.json.`);
+  for (const { role, severity, rule, package: packageName, installed, fixed } of report.findings) {
+    if (['HIGH', 'CRITICAL', 'UNKNOWN'].includes(severity)) {
+      console.log(`Image finding: ${JSON.stringify({ role, severity, rule, package: packageName, installed, fixed })}`);
+    }
+  }
   return report;
 }
