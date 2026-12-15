@@ -156,12 +156,19 @@ if errorlevel 1 exit /b 1
                 stage('Container Image Scanning - Trivy') {
                     echo 'Memindai image frontend/gateway dan backend Distroless. Runtime tiga service dimulai setelah kedua image lolos.'
                     bat 'npm.cmd run network:policy:setup'
-                    withCredentials([
-                        string(credentialsId: 'pr-supabase-url', variable: 'PR_SUPABASE_URL'),
-                        string(credentialsId: 'pr-supabase-public-key', variable: 'PR_SUPABASE_PUBLIC_KEY'),
-                        string(credentialsId: 'pr-supabase-database-url', variable: 'PR_DATABASE_URL')
-                    ]) {
-                        bat 'node devsecops/scripts/pr/check.mjs image'
+                    try {
+                        withCredentials([
+                            string(credentialsId: 'pr-supabase-url', variable: 'PR_SUPABASE_URL'),
+                            string(credentialsId: 'pr-supabase-public-key', variable: 'PR_SUPABASE_PUBLIC_KEY'),
+                            string(credentialsId: 'pr-supabase-database-url', variable: 'PR_DATABASE_URL')
+                        ]) {
+                            bat 'node devsecops/scripts/pr/check.mjs image'
+                        }
+                    } catch (org.jenkinsci.plugins.credentialsbinding.impl.CredentialNotFoundException missing) {
+                        echo 'Credential runtime PR belum lengkap. Scan kedua image tetap berjalan. Runtime tetap membutuhkan credential project uji.'
+                        withEnv(['PR_SUPABASE_URL=', 'PR_SUPABASE_PUBLIC_KEY=', 'PR_DATABASE_URL=']) {
+                            bat 'node devsecops/scripts/pr/check.mjs image'
+                        }
                     }
                 }
 
