@@ -1,238 +1,349 @@
-properties([
-    disableConcurrentBuilds(),
-    buildDiscarder(logRotator(
-        numToKeepStr: '10',
-        artifactNumToKeepStr: '10'
-    )),
-    pipelineTriggers([cron('H/5 * * * *')]),
-    parameters([
-        string(
-            name: 'NOMOR_PR',
-            defaultValue: '',
-            trim: true,
-            description: 'PR terbuka menuju development atau main dari repo tim. Kosong = cari otomatis. Kode yang diperiksa adalah gabungan PR dan branch tujuan.'
-        ),
-        string(
-            name: 'SUPABASE_URL',
-            defaultValue: params.SUPABASE_URL ?: env.CI_SUPABASE_URL ?: '',
-            trim: true,
-            description: 'Pengaturan publik untuk build. Biarkan nilai yang sudah tersimpan.'
-        ),
-        string(
-            name: 'SUPABASE_PUBLIC_KEY',
-            defaultValue: params.SUPABASE_PUBLIC_KEY ?: env.CI_SUPABASE_PUBLIC_KEY ?: '',
-            trim: true,
-            description: 'Kunci publik untuk build; jangan isi password atau kunci rahasia.'
-        )
-    ])
-])
+pipeline {
+    agent any
 
-node {
-    timestamps {
-        timeout(time: 45, unit: 'MINUTES') {
-            def selected = false
+    options {
+        timestamps()
+        skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+        timeout(time: 30, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '10', artifactNumToKeepStr: '10'))
+    }
 
-            try {
-                stage('Siapkan pipeline') {
-                    if (isUnix()) {
-                        error('Job ini memerlukan agent Windows.')
+    // Local Jenkins polls GitHub PR metadata; only changed ilyas -> development PRs are scanned.
+    // The controller pins this pipeline/tooling to a reviewed commit; PR source is data only.
+    triggers { cron('H/5 * * * *') }
+
+    parameters {
+        choice(name: 'RUN_MODE', choices: ['full', 'pr'], description: 'full = CI manual pada revisi toolchain yang disetujui; pr = cek PR ilyas ke development. Timer selalu memilih pr.')
+        string(name: 'PR_NUMBER', defaultValue: '', trim: true, description: 'Opsional: nomor PR origin ilyas ke development untuk pemeriksaan manual.')
+        booleanParam(name: 'PR_FORCE_RESCAN', defaultValue: false, description: 'Pindai ulang PR walaupun head/base belum berubah.')
+        choice(name: 'PROOF_GATE', choices: ['none', 'secret', 'sast', 'owasp'],
+            description: 'none = normal; secret/sast/owasp = fixture negatif. Khusus RUN_MODE=full; FAILURE diharapkan.')
+        string(name: 'SUPABASE_URL', defaultValue: params.SUPABASE_URL ?: env.CI_SUPABASE_URL ?: '', trim: true,
+            description: 'Public Supabase project URL for this build.')
+        string(name: 'SUPABASE_PUBLIC_KEY', defaultValue: params.SUPABASE_PUBLIC_KEY ?: env.CI_SUPABASE_PUBLIC_KEY ?: '', trim: true,
+            description: 'Public anon/publishable key. Never enter a service_role/secret key.')
+        booleanParam(name: 'RUN_STRIDE_DATABASE', defaultValue: false,
+            description: 'Opt-in: write synthetic fixtures to an approved development DB, then ROLLBACK. Read the STRIDE guide first.')
+        string(name: 'STRIDE_DB_HOST', defaultValue: '', trim: true,
+            description: 'Approved test database hostname only; never enter a password here.')
+    }
+
+    environment {
+        VITE_SUPABASE_URL = "${params.SUPABASE_URL ?: env.CI_SUPABASE_URL ?: ''}"
+        VITE_SUPABASE_ANON_KEY = "${params.SUPABASE_PUBLIC_KEY ?: env.CI_SUPABASE_PUBLIC_KEY ?: ''}"
+    }
+
+    stages {
+
+        stage('Cek Lingkungan') {
+            steps {
+                script {
+                    if (isUnix()) { error('Jenkinsfile.dev requires a Windows agent.') }
+                    def timer = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
+                    env.CI_RUN_MODE = timer ? 'pr' : (params.RUN_MODE ?: 'full')
+                    env.PR_SCAN_REQUIRED = 'false'
+                    if (!(env.CI_RUN_MODE in ['full', 'pr'])) { error('Unknown RUN_MODE') }
+                    if (env.CI_RUN_MODE == 'pr' && ((params.PROOF_GATE ?: 'none') != 'none' || params.RUN_STRIDE_DATABASE)) {
+                        error('PR source-only scans cannot run proof fixtures or database tests.')
                     }
+                }
+                bat '''
+                    whoami
+                    hostname
 
+                    node --version
+                    if errorlevel 1 exit /b 1
+
+                    call npm.cmd --version
+                    if errorlevel 1 exit /b 1
+
+                    git --version
+                    if errorlevel 1 exit /b 1
+                '''
+            }
+        }
+
+        stage('Checkout') {
+            steps {
+                script {
                     def checked = checkout scm
                     env.GIT_COMMIT = checked.GIT_COMMIT
-                    if (!(env.GIT_COMMIT ?: '').matches('[a-f0-9]{40}')) {
-                        error('Versi pipeline tidak valid.')
-                    }
-
-                    bat 'node devsecops/scripts/pr/cleanup.mjs'
-                    dir('reports') {
-                        deleteDir()
-                    }
-
-                    def timer = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
-                    env.PR_NUMBER = timer ? '' : (params.NOMOR_PR ?: '')
-                    env.PR_FORCE_RESCAN = timer ? 'false' : 'true'
-                    echo timer ? 'Pemeriksaan terjadwal: hanya kode PR yang berubah.' : 'Pemeriksaan manual: selalu scan ulang PR dari awal, meskipun kode belum berubah.'
-                    env.CI_RUN_MODE = 'pr'
-                    env.VITE_SUPABASE_URL = params.SUPABASE_URL ?: env.CI_SUPABASE_URL ?: ''
-                    env.VITE_SUPABASE_ANON_KEY = params.SUPABASE_PUBLIC_KEY ?: env.CI_SUPABASE_PUBLIC_KEY ?: ''
+                    if (!(env.GIT_COMMIT ?: '').matches('[a-f0-9]{40}')) { error('Trusted checkout did not return an exact revision.') }
+                    currentBuild.description = env.CI_RUN_MODE == 'pr' ? 'PR discovery: ilyas -> development' : (params.PROOF_GATE ?: 'none') == 'none'
+                        ? 'CI lengkap: source, infra, DAST, dan operasi'
+                        : "Uji fail-fast ${params.PROOF_GATE}: FAILURE diharapkan"
                 }
+                dir('reports') { deleteDir() }
+                bat 'node scripts/ci/proof-fixture.mjs clean'
 
-                stage('Cari PR menuju development atau main') {
-                    def code = bat(
-                        returnStatus: true,
-                        script: '@echo off\nnode devsecops/scripts/pr/plan.mjs'
-                    )
-                    currentBuild.description = bat(
-                        returnStdout: true,
-                        script: '@echo off\nnode devsecops/scripts/pr/plan.mjs --describe'
-                    ).trim()
+                bat '''
+                    git rev-parse --verify HEAD
+                    if errorlevel 1 exit /b 1
 
+                    git log -1 --oneline
+                    if errorlevel 1 exit /b 1
+                '''
+            }
+        }
+
+        stage('Discover Development PR') {
+            when { expression { env.CI_RUN_MODE == 'pr' } }
+            steps {
+                script {
+                    def code = bat(returnStatus: true, script: '@echo off\nnode scripts/pr/plan.mjs')
                     if (code == 3) {
                         currentBuild.result = 'NOT_BUILT'
-                        echo 'Tidak ada PR baru yang perlu diperiksa; proses selesai di sini.'
-                        return
+                    } else if (code != 0) {
+                        error('PR discovery failed. No passing PR result is claimed.')
+                    } else { env.PR_SCAN_REQUIRED = 'true' }
+                    currentBuild.description = bat(returnStdout: true, script: '@echo off\nnode scripts/pr/plan.mjs --describe').trim()
+                }
+            }
+        }
+
+        stage('Pipeline Policy') {
+            when { expression { env.CI_RUN_MODE == 'full' || env.PR_SCAN_REQUIRED == 'true' } }
+            steps {
+                // Remove generated reports from older runs on reused agents.
+                // Also remove a fixture left by an interrupted proof before scanning source.
+                bat 'node scripts/ci/proof-fixture.mjs clean'
+                withEnv(["RUN_STRIDE_DATABASE=${params.RUN_STRIDE_DATABASE}", "PROOF_GATE=${params.PROOF_GATE ?: 'none'}", "CHANGE_TARGET=${env.CI_RUN_MODE == 'pr' ? 'development' : env.CHANGE_TARGET ?: ''}"]) {
+                    bat 'node scripts/ci/policy.mjs'
+                }
+            }
+        }
+
+        stage('Install Dependencies') {
+            when { expression { env.CI_RUN_MODE == 'full' || env.PR_SCAN_REQUIRED == 'true' } }
+            steps {
+                bat '''
+                    call npm.cmd ci --no-audit --no-fund
+                    if errorlevel 1 exit /b 1
+                '''
+
+            }
+        }
+
+        stage('SAST Toolchain') {
+            when { expression { env.CI_RUN_MODE == 'full' || env.PR_SCAN_REQUIRED == 'true' } }
+            steps { bat 'call npm.cmd run ci:sast:setup' }
+        }
+
+        stage('Infrastructure Configuration') {
+            when { expression { env.CI_RUN_MODE == 'full' } }
+            steps {
+                bat '''
+                    @echo off
+                    call npm.cmd run ci:infra:setup
+                    if errorlevel 1 exit /b 1
+                    call npm.cmd run ci:infra
+                    if errorlevel 1 exit /b 1
+                '''
+            }
+            post { always { archiveArtifacts artifacts: 'reports/infra/summary.json', allowEmptyArchive: true, fingerprint: true } }
+        }
+
+        stage('CI Module Tests') {
+            when { expression { env.CI_RUN_MODE == 'full' || env.PR_SCAN_REQUIRED == 'true' } }
+            steps {
+                bat '''
+                    @echo off
+                    call npm.cmd run test:ci
+                    if errorlevel 1 exit /b 1
+                '''
+            }
+        }
+
+        stage('Prepare Fail-Fast Proof') {
+            when { expression { env.CI_RUN_MODE == 'full' && (params.PROOF_GATE ?: 'none') != 'none' } }
+            steps {
+                withEnv(["PROOF_GATE=${params.PROOF_GATE}"]) {
+                    bat '''
+                        @echo off
+                        node scripts/ci/proof-fixture.mjs %PROOF_GATE%
+                        if errorlevel 1 exit /b 1
+                    '''
+                }
+            }
+        }
+
+        stage('Secret Scan') {
+            when { expression { env.CI_RUN_MODE == 'full' } }
+            steps {
+                bat '''
+                    @echo off
+                    call npm.cmd run ci:secrets
+                    if errorlevel 1 exit /b 1
+                    call npm.cmd run test:secret-gate
+                    if errorlevel 1 exit /b 1
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/secrets/*',
+                        fingerprint: true
+                }
+            }
+        }
+
+        stage('Dependency Audit') {
+            when { expression { env.CI_RUN_MODE == 'full' } }
+            steps {
+                bat '''
+                    @echo off
+                    call npm.cmd run ci:audit
+                    if errorlevel 1 exit /b 1
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/audit/*',
+                        fingerprint: true
+                }
+            }
+        }
+
+        stage('SAST') {
+            when { expression { env.CI_RUN_MODE == 'full' || env.PR_SCAN_REQUIRED == 'true' } }
+            steps {
+                script {
+                    if (env.CI_RUN_MODE == 'pr') { bat 'call npm.cmd run ci:pr:scan' }
+                    else { bat 'call npm.cmd run ci:sast' }
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/sast/*', fingerprint: true
+                }
+            }
+        }
+
+        stage('Quality Checks') {
+            when { expression { env.CI_RUN_MODE == 'full' } }
+            steps {
+                bat '''
+                    call npm.cmd run lint
+                    if errorlevel 1 exit /b 1
+
+                    call npm.cmd run typecheck
+                    if errorlevel 1 exit /b 1
+                '''
+            }
+        }
+
+        stage('Supabase Configuration') {
+            when { expression { env.CI_RUN_MODE == 'full' } }
+            steps {
+                bat '''
+                    @echo off
+                    call npm.cmd run supabase:check -- --mode=production
+                    if errorlevel 1 exit /b 1
+                '''
+            }
+        }
+
+        stage('Auth Module Tests') {
+            when { expression { env.CI_RUN_MODE == 'full' } }
+            steps {
+                bat '''
+                    @echo off
+                    call npm.cmd run test:auth
+                    if errorlevel 1 exit /b 1
+                '''
+            }
+        }
+
+        stage('STRIDE Database') {
+            when {
+                allOf {
+                    expression { env.CI_RUN_MODE == 'full' }
+                    expression { params.RUN_STRIDE_DATABASE }
+                    branch 'development'
+                    not { changeRequest() }
+                }
+            }
+            options { timeout(time: 5, unit: 'MINUTES') }
+            steps {
+                // Only generated reports are cleared; credential errors must not publish stale results.
+                dir('reports/stride') { deleteDir() }
+                withCredentials([string(credentialsId: 'supabase-stride-database-url', variable: 'STRIDE_DATABASE_URL')]) {
+                    withEnv(["STRIDE_DB_HOST=${params.STRIDE_DB_HOST}", 'STRIDE_ALLOW_TEST_WRITES=rollback-only']) {
+                        bat '''
+                            @echo off
+                            call npm.cmd run ci:stride
+                            if errorlevel 1 exit /b 1
+                        '''
                     }
-                    if (code != 0) {
-                        error('PR tidak dapat dipilih; lihat reports/pr/plan.json.')
-                    }
-
-                    env.CHANGE_TARGET = bat(
-                        returnStdout: true,
-                        script: '''@echo off\nnode -p "require('./reports/pr/plan.json').target"'''
-                    ).trim()
-                    selected = true
                 }
-
-                if (!selected) {
-                    return
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/stride/*', fingerprint: true
                 }
+            }
+        }
 
-                stage('Periksa konflik PR sebelum merge') {
-                    def mergeCode = bat(returnStatus: true, script: '@echo off\nnode devsecops/scripts/pr/mergeability.mjs')
-                    if (mergeCode == 1) {
-                        currentBuild.description = (currentBuild.description ?: '') + ' | KONFLIK; belum di-merge'
-                        error('PR KONFLIK dengan branch tujuan. Scan dihentikan sebelum merge; lihat reports/pr/mergeability.json.')
-                    }
-                    if (mergeCode != 0) {
-                        error('Pemeriksaan konflik PR gagal; bukan hasil scan bersih. Lihat reports/pr/mergeability.json.')
-                    }
+        stage('Build') {
+            when { expression { env.CI_RUN_MODE == 'full' } }
+            steps {
+                bat '''
+                    call npm.cmd run build
+                    if errorlevel 1 exit /b 1
+                '''
+
+            }
+        }
+
+        stage('DAST Staging') {
+            when { expression { env.CI_RUN_MODE == 'full' } }
+            options { timeout(time: 12, unit: 'MINUTES') }
+            steps {
+                bat '''
+                    @echo off
+                    call npm.cmd run ci:dast:setup
+                    if errorlevel 1 exit /b 1
+                    call npm.cmd run ci:dast
+                    if errorlevel 1 exit /b 1
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'reports/dast/summary.json,reports/dast/summary.txt',
+                        allowEmptyArchive: true, fingerprint: true
                 }
+            }
+        }
 
-                stage('Siapkan alat pemeriksa') {
-                    bat '''@echo off
-call npm.cmd ci --no-audit --no-fund
-if errorlevel 1 exit /b 1
-call npm.cmd --prefix apps/frontend ci --no-audit --no-fund
-if errorlevel 1 exit /b 1
-call npm.cmd --prefix apps/backend ci --no-audit --no-fund
-if errorlevel 1 exit /b 1
-call npm.cmd run ci:sast:setup
-if errorlevel 1 exit /b 1
-call npm.cmd run ci:infra:setup
-if errorlevel 1 exit /b 1
-call npm.cmd run ci:secrets:setup
-if errorlevel 1 exit /b 1
-'''
-                }
+        stage('Operations Drill') {
+            when { expression { env.CI_RUN_MODE == 'full' } }
+            steps { bat 'call npm.cmd run ops:drill' }
+            post { always { archiveArtifacts artifacts: 'reports/ops/*', allowEmptyArchive: true, fingerprint: true } }
+        }
 
-                stage('Ambil kode PR') {
-                    bat 'node devsecops/scripts/pr/check.mjs prepare'
-                }
-
-                stage('Test Least Privilege dan Segmentation') {
-                    echo 'Menjalankan tes aplikasi dan mutasi segmentation pada revisi pipeline tepercaya, menggunakan database lokal PGlite tanpa credential Supabase.'
-                    bat '''@echo off
-call npm.cmd run test:app
-if errorlevel 1 exit /b 1
-call npm.cmd run test:segmentation
-if errorlevel 1 exit /b 1
-call npm.cmd run ci:network-policy
-if errorlevel 1 exit /b 1
-'''
-                }
-
-                stage('Secret Detection') {
-                    bat 'node devsecops/scripts/pr/check.mjs secrets'
-                }
-
-                stage('Infrastructure Configuration') {
-                    echo 'Memeriksa Dockerfile dengan Trivy serta hardening Compose dan isolasi jaringan dengan policy proyek. Konfigurasi cloud live dan kepatuhan CIS penuh belum diverifikasi.'
-                    bat 'node devsecops/scripts/pr/check.mjs infra'
-                }
-
-                stage('Dependency Audit') {
-                    bat 'node devsecops/scripts/pr/check.mjs audit'
-                }
-
-                stage('SAST OWASP Top 10') {
-                    bat 'node devsecops/scripts/pr/check.mjs sast'
-                }
-
-                stage('Tes backend kandidat dan build frontend') {
-                    bat 'node devsecops/scripts/pr/check.mjs build'
-                }
-
-                stage('Container Image Scanning - Trivy') {
-                    echo 'Memindai image frontend/gateway dan backend Distroless. Runtime tiga service dimulai setelah kedua image lolos.'
-                    bat 'npm.cmd run network:policy:setup'
-                    try {
-                        withCredentials([
-                            string(credentialsId: 'pr-supabase-url', variable: 'PR_SUPABASE_URL'),
-                            string(credentialsId: 'pr-supabase-public-key', variable: 'PR_SUPABASE_PUBLIC_KEY'),
-                            string(credentialsId: 'pr-supabase-database-url', variable: 'PR_DATABASE_URL')
-                        ]) {
-                            bat 'node devsecops/scripts/pr/check.mjs image'
-                        }
-                    } catch (org.jenkinsci.plugins.credentialsbinding.impl.CredentialNotFoundException missing) {
-                        echo 'Credential runtime PR belum lengkap. Scan kedua image tetap berjalan. Runtime tetap membutuhkan credential project uji.'
-                        withEnv(['PR_SUPABASE_URL=', 'PR_SUPABASE_PUBLIC_KEY=', 'PR_DATABASE_URL=']) {
-                            bat 'node devsecops/scripts/pr/check.mjs image'
-                        }
+        stage('Archive Build') {
+            when { expression { env.CI_RUN_MODE == 'full' } }
+            steps {
+                script {
+                    if ((params.PROOF_GATE ?: 'none') != 'none') {
+                        error('Proof tidak terblokir oleh scanner. Artifact tidak boleh dipromosikan.')
                     }
                 }
-
-                stage('Staging PR dan DAST pasif') {
-                    echo 'Menjalankan build frontend gabungan PR pada staging sementara di loopback dan memindai halaman serta asset dengan OWASP ZAP.'
-                    bat 'npm.cmd run ci:dast:setup'
-                    bat 'node devsecops/scripts/pr/check.mjs dast'
-                }
-
-                stage('STRIDE Database') {
-                    withCredentials([
-                        string(
-                            credentialsId: 'supabase-stride-database-url',
-                            variable: 'STRIDE_DATABASE_URL'
-                        )
-                    ]) {
-                        withEnv([
-                            'PROOF_GATE=none',
-                            'RUN_STRIDE_DATABASE=true',
-                            'STRIDE_RUNNER_TRUSTED=true',
-                            'STRIDE_DB_HOST=aws-0-ap-southeast-1.pooler.supabase.com',
-                            'STRIDE_ALLOW_TEST_WRITES=rollback-only',
-                            'STRIDE_CA_FILE=devsecops/security/certificates/prod-ca-2021.crt'
-                        ]) {
-                            bat '''@echo off
-node devsecops/scripts/4-1-quality-gates/policy.mjs
-if errorlevel 1 exit /b 1
-node devsecops/scripts/pr/check.mjs stride
-'''
-                        }
-                    }
-                }
-
-                stage('Simpan hasil PR') {
-                    bat 'node devsecops/scripts/pr/check.mjs complete'
-                }
-            } finally {
-                if (selected && fileExists('reports/pr/summary.json')) {
-                    bat 'node devsecops/scripts/pr/finalize.mjs'
-                }
-
-                archiveArtifacts(
-                    artifacts: [
-                        'reports/pr/*.json',
-                        'reports/secrets/summary.*',
-                        'reports/secrets/findings.json',
-                        'reports/infra/*',
-                        'reports/audit/*',
-                        'reports/sast/*',
-                        'reports/build/**',
-                        'reports/image/summary.*',
-                        'reports/image/frontend/summary.json',
-                        'reports/image/backend/summary.json',
-                        'reports/image/network/summary.*',
-                        'reports/dast/summary.*',
-                        'reports/network-cloud/*',
-                        'reports/stride/*'
-                    ].join(','),
-                    allowEmptyArchive: true,
+                archiveArtifacts artifacts: 'dist/**',
                     fingerprint: true
-                )
+            }
+        }
+    }
 
-                if (fileExists('devsecops/scripts/pr/cleanup.mjs')) {
-                    bat 'node devsecops/scripts/pr/cleanup.mjs'
+    post {
+        always {
+            script {
+                if (env.CI_RUN_MODE == 'pr') {
+                    if (env.PR_SCAN_REQUIRED == 'true') { bat 'node scripts/pr/finalize.mjs' }
+                    archiveArtifacts artifacts: 'reports/pr/plan.json,reports/pr/summary.json', allowEmptyArchive: true, fingerprint: true
+                }
+                if (fileExists('scripts/ci/proof-fixture.mjs')) {
+                    bat 'node scripts/ci/proof-fixture.mjs clean'
                 }
             }
         }
