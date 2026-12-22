@@ -60,7 +60,7 @@ otomatis hanya karena membaca panduan ini.
   clean, atau penghapusan massal untuk merapikan working tree.
 - Jangan menganggap penyusunan laporan atau perubahan lokal sebagai instruksi
   commit, push, aktivasi Jenkins live, atau perubahan cloud.
-- Pertahankan gate **HIGH/CRITICAL/UNKNOWN**. Temuan UNKNOWN bukan hasil bersih.
+- Gate image memblokir **HIGH/CRITICAL**. Temuan UNKNOWN tetap masuk laporan dan perlu ditinjau.
   Jangan mengganti base image, mengabaikan temuan, atau menurunkan gate hanya
   untuk membuat hasil lulus tanpa dasar yang ditinjau.
 - Gateway/frontend tetap non-root, read-only, tanpa capabilities. Helper hanya

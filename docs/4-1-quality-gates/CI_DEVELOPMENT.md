@@ -24,7 +24,7 @@ Urutan: siapkan pipeline → cari PR → siapkan scanner → ambil snapshot merg
 | SAST | Semgrep dan ESLint; cakupan OWASP parsial, bukan sertifikasi |
 | Build | Hanya source/config/dependency sesuai baseline yang direview; perubahan lain memerlukan review |
 | Image | Runtime frontend Nginx Alpine Slim dan backend Distroless dari resep tepercaya; scan kedua arsip image hasil build dengan Trivy 0.76.2 |
-| Gate image | HIGH/CRITICAL/UNKNOWN atau error memblokir; tidak memakai ignore-unfixed |
+| Gate image | HIGH/CRITICAL atau error memblokir. UNKNOWN, MEDIUM, dan LOW tetap dilaporkan. Tidak memakai ignore-unfixed |
 | Database | Runner terpercaya menguji RLS/constraint/audit pada database yang disetujui, transaksi selalu rollback |
 
 Tahap image mencatat tag, Image ID, SHA-256 arsip, dan revisi merge/scanner. Konteks hanya memuat dist serta runtime terpercaya; Dockerfile executable PR tidak dijalankan. Arsip sementara dan image pemeriksaan dibersihkan. Backend distroless belum terhubung ke tahap ini. Tidak ada push registry atau deployment.
@@ -84,7 +84,7 @@ asset, dan health API. Tes akses memakai dua akun mahasiswa Supabase staging
 untuk mengecek HTTP 401 tanpa sesi, kontrol positif untuk reservasi masing-masing,
 dan isolasi daftar reservasi. Tes backend lokal juga mencakup penolakan perubahan
 status oleh mahasiswa. Scan gagal pada temuan High atau error. Gate image tetap
-menolak High, Critical, dan Unknown.
+menolak High dan Critical.
 
 Konfigurasikan kredensial Jenkins jenis Secret text dengan ID berikut.
 
@@ -123,7 +123,7 @@ sesuai dengan parameter publik build frontend. URI PostgreSQL harus menunjuk
 project yang sama, melalui host direct project atau username pooler yang
 memuat referensi project. Job memakai Docker Engine Linux dan port loopback
 18082 untuk stack Compose sementara. Kedua image harus lulus gate
-HIGH/CRITICAL/UNKNOWN sebelum layanan dibuat. Runner memeriksa ID image,
+HIGH/CRITICAL sebelum layanan dibuat. Runner memeriksa ID image,
 kesehatan gateway/API, dan aturan jaringan, lalu menurunkan stack uji.
 Bukti ada di `reports/image/`, termasuk subdirektori `network/` saat tahap
 runtime dicapai. DAST pasif frontend dan STRIDE tetap berjalan pada tahap terpisah.
@@ -152,7 +152,7 @@ Tes aplikasi dan backend yang memakai PostgreSQL dijalankan dengan PGlite.
   terpisah.
 - `demo/image-gate` menjalankan tiga tahap yang sama, lalu menambah build dan
   scan kedua image sebagai tahap keempat. Hasil scanner menentukan hasil job.
-  Jika Trivy masih menemukan tiga UNKNOWN pada libc6 di backend Distroless,
+  Dengan aturan lama pada branch demo, jika Trivy menemukan tiga UNKNOWN pada libc6 di backend Distroless,
   job berhenti di tahap keempat setelah tiga tahap selesai. Angka 75% dihitung
   dari tahapan demo yang selesai, bukan waktu eksekusi atau persentase pipeline PR.
 

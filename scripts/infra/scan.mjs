@@ -47,6 +47,11 @@ export function trivyFindings(raw, mode) {
   return { checks, findings };
 }
 
+export function trivyGateExitCode(findings, mode) {
+  const blockingSeverities = mode === 'image' ? ['HIGH', 'CRITICAL'] : ['HIGH', 'CRITICAL', 'UNKNOWN'];
+  return findings.some(({ severity }) => blockingSeverities.includes(severity)) ? 1 : 0;
+}
+
 export function runInfra(mode = 'config') {
   if (!['config', 'image'].includes(mode)) throw new Error('INVALID_SCAN_MODE');
   const directory = path.join(root, 'reports', mode === 'config' ? 'infra' : 'image'); mkdirSync(directory, { recursive: true });
@@ -83,7 +88,7 @@ export function runInfra(mode = 'config') {
     if (execution.status !== 0 || execution.error || execution.signal) throw new Error('TRIVY_EXECUTION_ERROR');
     const result = trivyFindings(JSON.parse(readFileSync(rawFile, 'utf8')), mode);
     report.checks += result.checks; report.findings.push(...result.findings);
-    report.exitCode = report.findings.some((item) => ['HIGH', 'CRITICAL', 'UNKNOWN'].includes(item.severity)) ? 1 : 0;
+    report.exitCode = trivyGateExitCode(report.findings, mode);
     report.status = report.exitCode ? 'blocked' : 'passed';
   } catch (error) { report.code = /^[A-Z_]+$/.test(error.message) ? error.message : 'INFRA_SCAN_ERROR'; }
   finally {

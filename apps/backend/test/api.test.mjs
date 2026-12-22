@@ -127,6 +127,11 @@ test('monitoring authorizes admins before reading Jenkins or returning operation
   const initial = await request(path, admin);
   assert.equal(initial.status, 200);
   assert.equal(initial.body.health.database, 'connected');
+  assert.ok(initial.body.server.cpuPercent >= 0 && initial.body.server.cpuPercent <= 100);
+  assert.ok(initial.body.server.memoryTotalMb > 0);
+  assert.equal(initial.body.network.source, 'application');
+  assert.ok(initial.body.network.activeConnections > 0);
+  assert.ok(initial.body.systemLogs.some(entry => entry.message === 'Respons HTTP 403'));
   assert.deepEqual(initial.body.audit, { status: 'not_configured', events: [] });
   assert.equal(jenkinsReads, 1);
 
@@ -135,7 +140,7 @@ test('monitoring authorizes admins before reading Jenkins or returning operation
   assert.equal((await request('/api/bookings', student, 'POST', input)).status, 201);
   const snapshot = await request(path, admin);
   assert.equal(snapshot.status, 200);
-  assert.deepEqual(snapshot.body.bookings, { active: 0, pending: 1 });
+  assert.deepEqual(snapshot.body.bookings, { active: 0, pending: 1, open: 1 });
   assert.equal(snapshot.body.audit.status, 'available');
   assert.equal(snapshot.body.audit.events.length, 1);
   assert.deepEqual(Object.keys(snapshot.body.audit.events[0]).sort(), ['event_action', 'event_at']);

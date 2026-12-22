@@ -44,6 +44,35 @@ Buka alamat yang ditampilkan Vite, biasanya `http://localhost:5173`.
 Konfigurasi `.env` lama yang sudah dipakai tidak diubah oleh pemulihan kode.
 Secret/service_role key tidak boleh digunakan sebagai nilai `VITE_*`.
 
+### Monitoring administrator
+
+Siapkan `.env` di root untuk Supabase Auth dan API Express. Isi
+`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL`,
+`SUPABASE_ANON_KEY`, dan `DATABASE_URL` dari proyek Supabase yang sama.
+Simpan URI PostgreSQL hanya di konfigurasi backend. Jika proyek membutuhkan
+CA khusus, gunakan path absolut di `DB_SSL_CA_FILE` atau path relatif dari
+`apps/backend`.
+
+Pasang dependensi dengan `npm ci` dan `npm --prefix apps/backend ci`. Gunakan
+dua terminal dari root proyek:
+
+```text
+npm run dev:monitoring-api
+npm run dev -- --host 127.0.0.1 --port 5174 --strictPort
+```
+
+Buka [dashboard lokal](http://127.0.0.1:5174/admin/monitoring) dengan akun admin.
+Vite meneruskan permintaan monitoring ke Express di `127.0.0.1:3002`.
+Grafik jaringan mengukur laju request dan estimasi ukuran payload masuk ke
+API. Log sistem berasal dari respons HTTP dan tersimpan sementara di memori.
+
+Pada proyek Supabase terpisah, terapkan
+[migrasi ringkasan audit](database/supabase/migrations/monitoring_audit_summary.sql)
+setelah skema dan migrasi least privilege tersedia. Ringkasan mengembalikan
+maksimal delapan aksi terbaru untuk admin. Akses langsung tabel audit tetap
+dibatasi. Lihat [panduan backend](apps/backend/README.md#monitoring-administrator)
+untuk konfigurasi Jenkins opsional.
+
 ## Supabase
 
 [Setup dan pemeriksaan database](supabase/README.md) menjelaskan project baru

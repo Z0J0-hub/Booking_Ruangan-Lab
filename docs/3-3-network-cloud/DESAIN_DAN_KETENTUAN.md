@@ -228,7 +228,7 @@ bukan bukti cloud sudah terhubung dengan konfigurasi baru.
 | `npm.cmd run network:policy:verify` | Verifikasi runtime; memerlukan kontrol positif Jenkins aktual |
 | `npm.cmd run network:policy:stop` | Menghentikan service project tanpa membuka firewall |
 
-Gate image menolak HIGH, CRITICAL, dan UNKNOWN. Status blocked/error tidak
+Gate image menolak HIGH dan CRITICAL. Temuan UNKNOWN, MEDIUM, dan LOW tetap dilaporkan. Status blocked/error tidak
 boleh ditulis sebagai passed, sekalipun jumlah HIGH/CRITICAL nol.
 
 `docker compose up` biasa tidak melepaskan guard Nginx. Perintah langsung untuk

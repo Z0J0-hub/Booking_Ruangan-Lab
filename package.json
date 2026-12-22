@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:monitoring-api": "node apps/backend/src/start-development-monitoring.mjs",
     "build": "vite build",
     "lint": "eslint .",
     "ci:audit": "node scripts/ci/audit.mjs",

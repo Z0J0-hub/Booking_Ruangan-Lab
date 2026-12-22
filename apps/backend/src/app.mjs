@@ -2,6 +2,7 @@
 import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
 import { isValidSchedule } from './booking-policy.mjs';
+import { createMonitoringMetrics } from './monitoring-metrics.mjs';
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const uuid = (value) => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -29,11 +30,13 @@ export async function asUser(pool, userId, operation) {
 }
 export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhost:5173', now = () => new Date(), readJenkins = async () => ({ status: 'not_configured', builds: [] }) }) {
   const app = express();
+  const monitoringMetrics = createMonitoringMetrics();
   app.disable('x-powered-by');
   const origins = allowedOrigins.split(',').map((origin) => origin.trim());
   app.use(cors({ origin(origin, callback) {
     callback(origin && !origins.includes(origin) ? fail(403, 'Origin tidak diizinkan.') : null, true);
   } }));
+  app.use('/api', monitoringMetrics.observe);
   app.use(express.json({ limit: '32kb' }));
   app.use((req, _res, next) => {
     if (['POST', 'PUT', 'PATCH'].includes(req.method)
@@ -71,7 +74,8 @@ export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhos
       const { rows: [bookings] } = await db.query(`SELECT
         count(*) FILTER (WHERE status = 'in_progress' OR
           (status = 'approved' AND start_time <= $1 AND end_time > $1))::int AS active,
-        count(*) FILTER (WHERE status = 'pending')::int AS pending
+        count(*) FILTER (WHERE status = 'pending')::int AS pending,
+        count(*) FILTER (WHERE status IN ('pending', 'approved', 'in_progress'))::int AS open
         FROM public.bookings`, [now()]);
       const { rows: [support] } = await db.query(
         "SELECT to_regprocedure('public.monitoring_audit_summary()') IS NOT NULL AS available");
@@ -81,7 +85,7 @@ export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhos
       return { bookings, audit };
     });
     const jenkins = await readJenkins();
-    res.json({ ...snapshot, jenkins, fetchedAt: now().toISOString(),
+    res.json({ ...snapshot, ...monitoringMetrics.snapshot(), jenkins, fetchedAt: now().toISOString(),
       health: { database: 'connected', uptimeSeconds: Math.floor(process.uptime()), memoryBytes: process.memoryUsage.rss() } });
   });
   app.get('/api/rooms', async (req, res) => {

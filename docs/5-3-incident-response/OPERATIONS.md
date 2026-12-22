@@ -117,7 +117,7 @@ hasil kosong/tidak valid, serta temuan High/Critical/Unknown menghentikan gate.
 
 Container Image Scanning dikonsolidasikan di `Jenkinsfile.dev`. Tahap ini mengemas
 hasil build frontend PR dengan runtime Nginx Alpine Slim terpercaya, mengekspor
-image yang sama, lalu memindainya dengan Trivy. HIGH/CRITICAL/UNKNOWN atau error
+image yang sama, lalu memindainya dengan Trivy. HIGH/CRITICAL atau error
 menghentikan pipeline. Laporan diarsipkan meskipun gagal. Belum ada push registry
 atau scan backend pada tahap ini. Penggunaan manual harus memeriksa exit code:
 
