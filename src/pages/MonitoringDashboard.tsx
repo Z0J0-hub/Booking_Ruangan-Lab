@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { sessionApi } from '@/lib/sessionApi';
 import { useAuthStore } from '@/features/auth';
+import { MonitoringOverview, type MonitoringOverviewData } from '@/features/monitoring/MonitoringOverview';
 
 interface ServerHealth {
   cpuPercent: number;
@@ -46,13 +47,12 @@ interface JenkinsBuild {
   duration: number;
 }
 
-interface MonitoringPayload {
+interface MonitoringPayload extends MonitoringOverviewData {
   fetchedAt: string;
   server: ServerHealth;
   network: NetworkMetrics;
   systemLogs: SystemLog[];
-  bookings: { open: number };
-  audit: { status: 'available' | 'not_configured'; events: AuditEvent[] };
+  audit: { status: 'available' | 'not_configured' | 'unavailable'; events: AuditEvent[] };
   jenkins: { status: 'available' | 'not_configured' | 'unavailable'; builds: JenkinsBuild[] };
 }
 
@@ -153,6 +153,15 @@ export function MonitoringDashboard() {
     if (auditErrorCount > 0) items.push({ level: 'warning', message: `${auditErrorCount} jejak audit berindikasi gagal/ditolak dari aktivitas audit terbaru.` });
     if (data.jenkins.builds[0]?.result === 'FAILURE') items.push({ level: 'error', message: 'Pipeline Jenkins terakhir gagal.' });
     if (data.jenkins.status === 'unavailable') items.push({ level: 'warning', message: 'Jenkins tidak dapat dihubungi; status build belum terverifikasi.' });
+    if (data.sources?.auth.status === 'available' && data.sources.auth.spike) {
+      items.push({ level: 'warning', message: 'Lonjakan login password gagal terdeteksi di Supabase.' });
+    }
+    if (data.sources?.disk.status === 'available' && data.sources.disk.availableBytes < data.sources.disk.totalBytes * 0.1) {
+      items.push({ level: 'warning', message: 'Ruang disk tersedia kurang dari 10%.' });
+    }
+    if (Object.values(data.sources?.images ?? {}).some(image => image.status === 'blocked' || image.status === 'error')) {
+      items.push({ level: 'error', message: 'Ada laporan scan image yang terblokir atau gagal.' });
+    }
     return items;
   }, [auditErrorCount, data, serverConnected, trafficSpike]);
 
@@ -217,6 +226,8 @@ export function MonitoringDashboard() {
         <MetricCard title="Inbound network" value={data ? `${data.network.inboundMbps.toFixed(2)} Mbps` : '—'} detail={`${data?.network.activeConnections ?? 0} koneksi aktif · ${data?.network.requestRate ?? 0} req/dtk`} icon={<Wifi className="h-5 w-5" />} severity={trafficSpike ? 'warning' : 'ok'} />
         <MetricCard title="Alert / anomaly" value={alertStatus} detail={alerts.length ? `${alerts.length} kondisi perlu ditinjau` : serverConnected === null ? 'Memuat status threshold' : 'Semua threshold normal'} icon={statusIcon} severity={alertLevel} />
       </section>
+
+      {data?.sources && <MonitoringOverview data={data} />}
 
       <section className="grid gap-5 lg:grid-cols-2">
         <div className={panelClass}>

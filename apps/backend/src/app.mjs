@@ -3,6 +3,7 @@ import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
 import { isValidSchedule } from './booking-policy.mjs';
 import { createMonitoringMetrics } from './monitoring-metrics.mjs';
+import { createMonitoringSources } from './monitoring-sources.mjs';
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const uuid = (value) => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -28,15 +29,29 @@ export async function asUser(pool, userId, operation) {
     throw error;
   } finally { connection.release(discard); }
 }
-export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhost:5173', now = () => new Date(), readJenkins = async () => ({ status: 'not_configured', builds: [] }) }) {
+async function monitoringSummary(db, available, query) {
+  if (!available) return { status: 'not_configured', rows: [] };
+  await db.query('SAVEPOINT monitoring_summary');
+  try {
+    const { rows } = await db.query(query);
+    return { status: 'available', rows };
+  } catch {
+    await db.query('ROLLBACK TO SAVEPOINT monitoring_summary');
+    return { status: 'unavailable', rows: [] };
+  } finally {
+    await db.query('RELEASE SAVEPOINT monitoring_summary');
+  }
+}
+
+export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhost:5173', now = () => new Date(), readJenkins = async () => ({ status: 'not_configured', builds: [] }), readMonitoring = createMonitoringSources({}).snapshot }) {
   const app = express();
   const monitoringMetrics = createMonitoringMetrics();
   app.disable('x-powered-by');
+  app.use('/api', monitoringMetrics.observe);
   const origins = allowedOrigins.split(',').map((origin) => origin.trim());
   app.use(cors({ origin(origin, callback) {
     callback(origin && !origins.includes(origin) ? fail(403, 'Origin tidak diizinkan.') : null, true);
   } }));
-  app.use('/api', monitoringMetrics.observe);
   app.use(express.json({ limit: '32kb' }));
   app.use((req, _res, next) => {
     if (['POST', 'PUT', 'PATCH'].includes(req.method)
@@ -71,22 +86,29 @@ export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhos
     res.set('Cache-Control', 'no-store');
     const snapshot = await run(req, async db => {
       await admin(db, req.userId);
+      const probeStarted = performance.now();
+      await db.query('SELECT 1');
+      const databaseLatencyMs = Math.round(performance.now() - probeStarted);
       const { rows: [bookings] } = await db.query(`SELECT
         count(*) FILTER (WHERE status = 'in_progress' OR
           (status = 'approved' AND start_time <= $1 AND end_time > $1))::int AS active,
         count(*) FILTER (WHERE status = 'pending')::int AS pending,
         count(*) FILTER (WHERE status IN ('pending', 'approved', 'in_progress'))::int AS open
         FROM public.bookings`, [now()]);
-      const { rows: [support] } = await db.query(
-        "SELECT to_regprocedure('public.monitoring_audit_summary()') IS NOT NULL AS available");
-      const audit = support.available
-        ? { status: 'available', events: (await db.query('SELECT * FROM public.monitoring_audit_summary()')).rows }
-        : { status: 'not_configured', events: [] };
-      return { bookings, audit };
+      const { rows: [support] } = await db.query(`SELECT
+        to_regprocedure('public.monitoring_audit_summary()') IS NOT NULL AS audit,
+        to_regprocedure('public.monitoring_activity_summary()') IS NOT NULL AS activity`);
+      const audit = await monitoringSummary(db, support.audit, 'SELECT * FROM public.monitoring_audit_summary()');
+      const activity = await monitoringSummary(db, support.activity, 'SELECT * FROM public.monitoring_activity_summary()');
+      return { bookings, databaseLatencyMs, audit: { status: audit.status, events: audit.rows },
+        databaseActivity: { status: activity.status, summary: activity.rows[0] ?? null } };
     });
-    const jenkins = await readJenkins();
-    res.json({ ...snapshot, ...monitoringMetrics.snapshot(), jenkins, fetchedAt: now().toISOString(),
-      health: { database: 'connected', uptimeSeconds: Math.floor(process.uptime()), memoryBytes: process.memoryUsage.rss() } });
+    const [jenkins, sources] = await Promise.all([readJenkins(), readMonitoring()]);
+    res.json({ ...snapshot, ...monitoringMetrics.snapshot(), sources, jenkins, fetchedAt: now().toISOString(),
+      health: { database: 'connected', uptimeSeconds: Math.floor(process.uptime()), memoryBytes: process.memoryUsage.rss(),
+        pool: Number.isInteger(pool.totalCount)
+          ? { total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount, max: pool.options.max }
+          : null } });
   });
   app.get('/api/rooms', async (req, res) => {
     const result = await run(req, (db) => db.query('SELECT * FROM public.rooms ORDER BY name'));
@@ -168,6 +190,7 @@ export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhos
   });
   app.use((_req, res) => res.status(404).json({ message: 'Endpoint tidak ditemukan. Login dan daftar melalui Supabase Auth.' }));
   app.use((error, _req, res, _next) => {
+    res.locals.bookingConflict = error.code === '23P01';
     const databaseErrors = { '23P01': [409, 'Jadwal ruangan bentrok.'], '23503': [400, 'Referensi data tidak valid.'],
       '23514': [400, 'Data tidak memenuhi aturan database.'], '23505': [409, 'Data sudah digunakan.'], '42501': [403, 'Akses tidak diizinkan.'], '22P02': [400, 'Format data tidak valid.'] };
     const [status, message] = databaseErrors[error.code] || [error.status || 500, error.status && error.status < 500 ? error.message : 'Layanan tidak tersedia.'];

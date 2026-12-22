@@ -73,6 +73,31 @@ maksimal delapan aksi terbaru untuk admin. Akses langsung tabel audit tetap
 dibatasi. Lihat [panduan backend](apps/backend/README.md#monitoring-administrator)
 untuk konfigurasi Jenkins opsional.
 
+Panel aktivitas 24 jam memakai
+[migrasi agregat monitoring](database/supabase/migrations/monitoring_activity_summary.sql).
+Terapkan setelah least privilege pada proyek Supabase yang diizinkan. Pencatatan
+perubahan role dimulai setelah migrasi. Agregat tidak menampilkan identitas
+akun, email, IP, token, atau isi request.
+
+Untuk statistik login password dan konflik HTTP 409 dari Data API, isi
+`SUPABASE_MONITORING_LOGS_TOKEN` di backend dengan token Management API yang
+khusus untuk proyek ini dan hanya berizin `analytics_logs_read`. API membaca
+agregat dari log Supabase dan menyimpan hasilnya selama satu menit.
+Tanpa token, panel menampilkan status sumber. Query mengamati respons 2xx/4xx
+endpoint login password dan HTTP 409 untuk pembuatan booking lewat Data API.
+Trafik Express dan pengguna aktif pada proses Express ditampilkan terpisah
+dari trafik Data API. Express menyimpan maksimal 10.000 sampel request dan
+10.000 pengguna terakhir di memori per proses. Setelah restart, pengumpulan
+metrik HTTP dimulai ulang.
+
+Startup lokal mencatat waktu mulai API di `.runtime/monitoring/api-starts.log`.
+Gunakan `MONITORING_STATE_DIR` untuk direktori privat yang dapat ditulis bila
+menjalankan backend di luar perintah lokal. Panel image membaca
+`frontend-summary.json` dan `backend-summary.json` dari `MONITORING_REPORT_DIR`.
+Perintah lokal memakai `reports/image` secara bawaan. Laporan tersebut
+menggambarkan image yang terakhir dipindai. Kaitkan direktori laporan
+dengan image yang digunakan saat deployment.
+
 ## Supabase
 
 [Setup dan pemeriksaan database](supabase/README.md) menjelaskan project baru

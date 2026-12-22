@@ -14,7 +14,7 @@ const room = '44444444-4444-4444-8444-444444444444';
 async function fixture(t, { readJenkins } = {}) {
   const db = new PGlite({ extensions: { btree_gist } });
   await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth;
-    CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, raw_user_meta_data jsonb DEFAULT '{}');
+    CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, raw_user_meta_data jsonb DEFAULT '{}', created_at timestamptz NOT NULL DEFAULT now());
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS
       $$ SELECT (NULLIF(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid $$;
     GRANT USAGE ON SCHEMA auth TO authenticated;`);
@@ -127,6 +127,8 @@ test('monitoring authorizes admins before reading Jenkins or returning operation
   const initial = await request(path, admin);
   assert.equal(initial.status, 200);
   assert.equal(initial.body.health.database, 'connected');
+  assert.ok(initial.body.databaseLatencyMs >= 0);
+  assert.deepEqual(initial.body.databaseActivity, { status: 'not_configured', summary: null });
   assert.ok(initial.body.server.cpuPercent >= 0 && initial.body.server.cpuPercent <= 100);
   assert.ok(initial.body.server.memoryTotalMb > 0);
   assert.equal(initial.body.network.source, 'application');
@@ -136,18 +138,34 @@ test('monitoring authorizes admins before reading Jenkins or returning operation
   assert.equal(jenkinsReads, 1);
 
   await db.exec(await readFile(new URL('../../../database/supabase/migrations/monitoring_audit_summary.sql', import.meta.url), 'utf8'));
+  const activityMigration = await readFile(new URL('../../../database/supabase/migrations/monitoring_activity_summary.sql', import.meta.url), 'utf8');
+  await db.exec(activityMigration);
+  await db.exec(activityMigration);
+  await db.query("UPDATE public.profiles SET role = 'admin' WHERE id = $1", [other]);
   const input = { room_id: room, start_time: '2030-01-07T02:00:00Z', end_time: '2030-01-07T03:00:00Z', purpose: 'Study' };
   assert.equal((await request('/api/bookings', student, 'POST', input)).status, 201);
+  assert.equal((await request('/api/bookings', student, 'POST', input)).status, 409);
   const snapshot = await request(path, admin);
   assert.equal(snapshot.status, 200);
   assert.deepEqual(snapshot.body.bookings, { active: 0, pending: 1, open: 1 });
   assert.equal(snapshot.body.audit.status, 'available');
-  assert.equal(snapshot.body.audit.events.length, 1);
+  assert.equal(snapshot.body.audit.events.length, 2);
   assert.deepEqual(Object.keys(snapshot.body.audit.events[0]).sort(), ['event_action', 'event_at']);
+  assert.deepEqual(snapshot.body.databaseActivity.summary, {
+    registrations: 3, role_changes: 1, bookings_created: 1, bookings_approved: 0,
+    bookings_rejected: 0, booking_users: 1,
+  });
+  assert.equal(snapshot.body.activity.authenticatedApiUsers24h, 1);
+  assert.equal(snapshot.body.http.bookingConflicts, 1);
+  assert.ok(snapshot.body.http.p95Ms >= 0);
 
   await db.exec("BEGIN; SET LOCAL ROLE authenticated");
   await db.query("SELECT set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: student })]);
   await assert.rejects(db.query('SELECT * FROM public.monitoring_audit_summary()'), { code: '42501' });
+  await db.exec('ROLLBACK');
+  await db.exec("BEGIN; SET LOCAL ROLE authenticated");
+  await db.query("SELECT set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: student })]);
+  await assert.rejects(db.query('SELECT * FROM public.monitoring_activity_summary()'), { code: '42501' });
   await db.exec('ROLLBACK');
   await db.exec("BEGIN; SET LOCAL ROLE authenticated");
   await db.query("SELECT set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: admin })]);
