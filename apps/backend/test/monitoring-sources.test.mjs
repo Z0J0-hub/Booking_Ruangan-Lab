@@ -54,3 +54,29 @@ test('startup history and Trivy reports expose counts without returning file con
   assert.equal(Object.hasOwn(snapshot.images.frontend, 'findings'), false);
   assert.equal(snapshot.images.backend.status, 'unavailable');
 });
+
+test('incident evidence returns only verified local recovery fields', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'booking-incident-test-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const path = join(directory, 'summary.json');
+  const report = {
+    id: 'db656ac1-863f-48f8-a089-2197f04d91b0',
+    scope: 'local_frontend_drill',
+    status: 'passed',
+    completedAt: new Date().toISOString(),
+    checks: { automaticRollback: true, criticalAvailabilityAlert: true, deploymentFailureAlert: true },
+    rollback: { status: 'rolled_back', activeRelease: 'baseline', failedRelease: 'broken-build', recoveryMs: 172 },
+    siem: 'spooled',
+    events: ['must not be exposed'],
+  };
+  const source = createMonitoringSources({ INCIDENT_DRILL_REPORT_DIR: directory });
+  await writeFile(path, JSON.stringify(report));
+  const { incident } = await source.snapshot();
+  assert.deepEqual(incident.recovery, { activeRelease: 'baseline', failedRelease: 'broken-build', durationMs: 172 });
+  assert.equal(incident.outcome, 'passed');
+  assert.equal(Object.hasOwn(incident, 'events'), false);
+  await writeFile(path, JSON.stringify({ ...report, checks: { automaticRollback: false } }));
+  assert.equal((await source.snapshot()).incident.recovery, null);
+  await writeFile(path, JSON.stringify({ ...report, scope: 'production' }));
+  assert.deepEqual((await source.snapshot()).incident, { status: 'unavailable' });
+});

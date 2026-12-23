@@ -1,0 +1,36 @@
+loki.source.file "booking_siem" {
+  targets = [{ __path__ = "/siem-log/*.jsonl", job = "booking-siem" }]
+  forward_to = [loki.process.booking_siem.receiver]
+
+  file_match {
+    enabled = true
+  }
+}
+
+loki.process "booking_siem" {
+  stage.json {
+    expressions = { timestamp = "timestamp", service = "service", level = "level" }
+  }
+
+  stage.timestamp {
+    source = "timestamp"
+    format = "RFC3339Nano"
+    action_on_failure = "skip"
+  }
+
+  stage.labels {
+    values = { service = "", level = "" }
+  }
+
+  stage.label_drop {
+    values = ["filename"]
+  }
+
+  forward_to = [loki.write.booking_siem.receiver]
+}
+
+loki.write "booking_siem" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

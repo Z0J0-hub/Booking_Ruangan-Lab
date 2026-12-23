@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { IncidentDrill } from './IncidentResponsePanel';
 
 type SourceStatus = 'available' | 'not_configured' | 'unavailable';
 type Source<T> = { status: 'available' } & T | { status: 'not_configured' | 'unavailable' };
@@ -20,6 +21,7 @@ export interface MonitoringOverviewData {
     rateLimited: number; bookingConflicts: number; p95Ms: number | null;
     endpointErrors: { endpoint: string; count: number }[] };
   sources: {
+    incident?: IncidentDrill;
     auth: Source<{ successes: number; failures: number; failures5m: number; through: string;
       spike: boolean; bookingDataApiConflicts: number }>;
     disk: Source<{ totalBytes: number; availableBytes: number }>;

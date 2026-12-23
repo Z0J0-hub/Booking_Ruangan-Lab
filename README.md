@@ -98,6 +98,14 @@ Perintah lokal memakai `reports/image` secara bawaan. Laporan tersebut
 menggambarkan image yang terakhir dipindai. Kaitkan direktori laporan
 dengan image yang digunakan saat deployment.
 
+### Centralized logging dan SIEM
+
+Jalankan `npm run siem:up` dan `npm run dev:monitoring-api` untuk mengirim
+log Express ke Alloy, menyimpannya di Loki, dan melihatnya di
+[Grafana SIEM](http://127.0.0.1:3301/d/booking-siem). Panduan pengumpulan
+audit PostgreSQL, izin konektor, aturan deteksi, dan lokasi data lokal
+tersedia di [runbook logging dan SIEM](docs/5-3-incident-response/SIEM.md).
+
 ## Supabase
 
 [Setup dan pemeriksaan database](supabase/README.md) menjelaskan project baru

@@ -35,3 +35,28 @@ test('bad release causes real asset 404 and rollback, tampered previous release 
   await assert.rejects(() => service.deploy('bad'), /ROLLBACK_FAILED/);
   assert.ok(collector.alerts.some((alert) => alert.code === 'ROLLBACK_FAILED'));
 });
+
+test('rollback restores the healthy release even when the collector fails during recovery', async t => {
+  const directory = temporary(t);
+  const good = path.join(directory, 'good');
+  const broken = path.join(directory, 'broken');
+  mkdirSync(path.join(good, 'assets'), { recursive: true });
+  mkdirSync(broken);
+  writeFileSync(path.join(good, 'index.html'), '<script src="/assets/app.js"></script>');
+  writeFileSync(path.join(good, 'assets', 'app.js'), 'document.title = "fixture";');
+  writeFileSync(path.join(broken, 'index.html'), '<script src="/assets/missing.js"></script>');
+  const releases = path.join(directory, 'releases');
+  prepareRelease(good, releases, 'good');
+  prepareRelease(broken, releases, 'bad');
+  const failures = ['deployment_failed', 'rollback_succeeded'];
+  const collector = { emit: async ({ type }) => {
+    if (failures.includes(type)) throw new Error('Collector offline');
+  } };
+  const service = await startReleaseService({ releases, initial: 'good', stateFile: path.join(directory, 'state.json'), collector });
+  t.after(() => service.close());
+  assert.equal((await service.deploy('bad')).status, 'rolled_back');
+  assert.equal(service.current(), 'good');
+  await smoke(service.url);
+  await assert.rejects(() => service.flush(), /Collector offline/);
+  await service.flush();
+});

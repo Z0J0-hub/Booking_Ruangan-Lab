@@ -43,7 +43,7 @@ export async function smoke(origin) {
 
 export async function startReleaseService({ releases, initial, stateFile, collector, port = 0 }) {
   const base = realpathSync(releases);
-  let current; let busy = false; const pending = []; const failures = [];
+  let current; let busy = false; const pending = []; let deliveryError;
   const location = (id) => {
     if (!/^[a-z0-9-]{1,64}$/.test(id)) throw new Error('INVALID_RELEASE_ID');
     const directory = realpathSync(path.join(base, id));
@@ -64,11 +64,20 @@ export async function startReleaseService({ releases, initial, stateFile, collec
   };
   activate(initial);
   const server = await startStaging({ directoryProvider: () => location(current), port,
-    onEvent: (event) => { const delivery = collector.emit(event).catch((error) => { failures.push(error); }); pending.push(delivery); } });
+    onEvent: (event) => { const delivery = collector.emit(event).catch((error) => { deliveryError ??= error; }); pending.push(delivery); } });
   const event = (type, release) => collector.emit({ type, source: 'release-manager', release });
+  async function recoveryEvent(type, release) {
+    try { await event(type, release); }
+    catch (error) { deliveryError ??= error; }
+  }
   return {
     url: server.url, current: () => current,
-    flush: async () => { await Promise.all(pending.splice(0)); if (failures.length) throw failures[0]; },
+    flush: async () => {
+      await Promise.all(pending.splice(0));
+      const error = deliveryError;
+      deliveryError = undefined;
+      if (error) throw error;
+    },
     deploy: async (id) => {
       if (busy) throw new Error('DEPLOYMENT_IN_PROGRESS'); busy = true;
       const previous = current; const started = Date.now();
@@ -77,9 +86,13 @@ export async function startReleaseService({ releases, initial, stateFile, collec
         await smoke(server.url); await event('deployment_succeeded', id);
         return { status: 'deployed', release: id };
       } catch {
-        await event('deployment_failed', id);
-        try { activate(previous); await smoke(server.url); await event('rollback_succeeded', previous); }
-        catch { await event('rollback_failed', previous); throw new Error('ROLLBACK_FAILED'); }
+        const alert = recoveryEvent('deployment_failed', id);
+        try { activate(previous); await smoke(server.url); }
+        catch {
+          await Promise.all([alert, recoveryEvent('rollback_failed', previous)]);
+          throw new Error('ROLLBACK_FAILED');
+        }
+        await Promise.all([alert, recoveryEvent('rollback_succeeded', previous)]);
         return { status: 'rolled_back', failedRelease: id, activeRelease: previous, recoveryMs: Date.now() - started };
       } finally { busy = false; }
     },

@@ -11,6 +11,7 @@ import {
 import { sessionApi } from '@/lib/sessionApi';
 import { useAuthStore } from '@/features/auth';
 import { MonitoringOverview, type MonitoringOverviewData } from '@/features/monitoring/MonitoringOverview';
+import { IncidentResponsePanel } from '@/features/monitoring/IncidentResponsePanel';
 
 interface ServerHealth {
   cpuPercent: number;
@@ -53,6 +54,7 @@ interface MonitoringPayload extends MonitoringOverviewData {
   network: NetworkMetrics;
   systemLogs: SystemLog[];
   audit: { status: 'available' | 'not_configured' | 'unavailable'; events: AuditEvent[] };
+  logging?: { status: 'ready' | 'not_configured' | 'unavailable'; written?: number; dropped?: number };
   jenkins: { status: 'available' | 'not_configured' | 'unavailable'; builds: JenkinsBuild[] };
 }
 
@@ -182,7 +184,6 @@ export function MonitoringDashboard() {
     }))
     : data?.systemLogs || [];
   const lastBuild = data?.jenkins.builds[0];
-  const lastSuccessfulBuild = data?.jenkins.builds.find((build) => build.result === 'SUCCESS');
   const serverStatus = serverConnected === false ? 'Tidak terhubung'
     : !data ? 'Memuat'
       : data.server.cpuPercent >= 90 || data.server.memoryPercent >= 90 ? 'Kritis'
@@ -245,7 +246,18 @@ export function MonitoringDashboard() {
 
       <section className={panelClass}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="font-semibold">Centralized logging & audit</h2><p className={`mt-1 text-xs ${mutedClass}`}>Referensi integrasi Wazuh / ELK · audit Supabase + event aplikasi server</p></div>
+          <div>
+            <h2 className="font-semibold">Centralized logging & audit</h2>
+            <p className={`mt-1 text-xs ${mutedClass}`}>
+              {data?.logging?.status === 'ready'
+                ? `Spool Express aktif · ${data.logging.written ?? 0} event ditulis · ${data.logging.dropped ?? 0} dilewati`
+                : data?.logging?.status === 'unavailable' ? 'Spool Express gagal ditulis.' : 'Spool Express belum dikonfigurasi.'}
+            </p>
+            {['127.0.0.1', 'localhost'].includes(window.location.hostname) && (
+              <a href="http://127.0.0.1:3301/d/booking-siem" target="_blank" rel="noreferrer"
+                className="mt-2 inline-block text-sm font-medium text-teal-700 underline dark:text-teal-300">Buka Grafana SIEM lokal</a>
+            )}
+          </div>
           <div className="flex rounded-lg border border-slate-200 p-1 dark:border-slate-700">
             <button type="button" onClick={() => setLogTab('audit')} className={`rounded-md px-3 py-1.5 text-sm ${logTab === 'audit' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : mutedClass}`}>Audit keamanan</button>
             <button type="button" onClick={() => setLogTab('system')} className={`rounded-md px-3 py-1.5 text-sm ${logTab === 'system' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : mutedClass}`}>Log sistem</button>
@@ -262,12 +274,9 @@ export function MonitoringDashboard() {
         </div>
       </section>
 
-      <section className={`${panelClass} flex flex-wrap items-center justify-between gap-5`}>
-        <div><p className="text-xs font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-300">Incident response · Ansible</p><h2 className="mt-1 font-semibold">Kesiapan respons insiden</h2><div className={`mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm ${mutedClass}`}><span>SOP: placeholder / belum diverifikasi</span><span>Rollback: {lastBuild?.result === 'SUCCESS' ? 'indikator pipeline sehat' : 'belum terverifikasi'}</span><span>Deploy sukses terakhir: {lastSuccessfulBuild ? relativeTime(lastSuccessfulBuild.timestamp) : 'tidak tersedia'}</span></div><p className={`mt-2 text-xs ${mutedClass}`}>Indikator Jenkins bukan bukti eksekusi rollback otomatis; verifikasi prosedur dan release aktif.</p></div>
-        <a href="/docs/incident-sop" className="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white">Lihat SOP insiden</a>
-      </section>
+      <IncidentResponsePanel drill={data?.sources?.incident} />
 
-      <p className={`text-xs ${mutedClass}`}>Polling 30 detik · Data audit dan booking melalui API Express · Metrik Prometheus/Grafana: referensi visual, bukan koneksi exporter aktif.</p>
+      <p className={`text-xs ${mutedClass}`}>Polling 30 detik · Ringkasan audit dan booking melalui API Express.</p>
     </div>
   );
 }

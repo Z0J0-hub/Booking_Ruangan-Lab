@@ -43,10 +43,11 @@ async function monitoringSummary(db, available, query) {
   }
 }
 
-export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhost:5173', now = () => new Date(), readJenkins = async () => ({ status: 'not_configured', builds: [] }), readMonitoring = createMonitoringSources({}).snapshot }) {
+export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhost:5173', now = () => new Date(), readJenkins = async () => ({ status: 'not_configured', builds: [] }), readMonitoring = createMonitoringSources({}).snapshot, centralLogging, requestLimit = 100 }) {
   const app = express();
   const monitoringMetrics = createMonitoringMetrics();
   app.disable('x-powered-by');
+  if (centralLogging) app.use('/api', centralLogging.observe);
   app.use('/api', monitoringMetrics.observe);
   const origins = allowedOrigins.split(',').map((origin) => origin.trim());
   app.use(cors({ origin(origin, callback) {
@@ -60,7 +61,7 @@ export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhos
     }
     next();
   });
-  app.use('/api', rateLimit({ windowMs: 60000, limit: 100, standardHeaders: true, legacyHeaders: false }));
+  app.use('/api', rateLimit({ windowMs: 60000, limit: requestLimit, standardHeaders: true, legacyHeaders: false }));
   app.get(['/health', '/api/health'], async (_req, res) => {
     try { await pool.query('SELECT 1'); res.json({ status: 'ok' }); }
     catch { res.status(503).json({ message: 'Database is unavailable.' }); }
@@ -104,7 +105,7 @@ export function createApp({ pool, verifyToken, allowedOrigins = 'http://localhos
         databaseActivity: { status: activity.status, summary: activity.rows[0] ?? null } };
     });
     const [jenkins, sources] = await Promise.all([readJenkins(), readMonitoring()]);
-    res.json({ ...snapshot, ...monitoringMetrics.snapshot(), sources, jenkins, fetchedAt: now().toISOString(),
+    res.json({ ...snapshot, ...monitoringMetrics.snapshot(), sources, jenkins, logging: centralLogging?.snapshot() ?? { status: 'not_configured' }, fetchedAt: now().toISOString(),
       health: { database: 'connected', uptimeSeconds: Math.floor(process.uptime()), memoryBytes: process.memoryUsage.rss(),
         pool: Number.isInteger(pool.totalCount)
           ? { total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount, max: pool.options.max }
