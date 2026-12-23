@@ -1,5 +1,5 @@
 pipeline {
-    agent { label 'windows-release' }
+    agent { label 'built-in' }
 
     parameters {
         string(name: 'SUPABASE_URL', defaultValue: '', trim: true, description: 'URL publik Supabase untuk build demo.')
