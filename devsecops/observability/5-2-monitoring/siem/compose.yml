@@ -1,0 +1,74 @@
+name: booking-siem
+
+services:
+  loki:
+    image: grafana/loki:3.7.0@sha256:c316b7c7589a5eeca843b6926c7446149d18300b79ac8538dc4ae063bc478da2
+    command: ["-config.file=/etc/loki/siem.yml"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    volumes:
+      - ./loki.yml:/etc/loki/siem.yml:ro
+      - ./rules:/etc/loki/rules:ro
+      - loki-data:/loki
+    networks: [siem]
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  alloy:
+    image: grafana/alloy:v1.14.0@sha256:f50931848bd8178774521767bb46b905e1a081301950ff28d7623c9db7c01076
+    command: ["run", "--server.http.listen-addr=127.0.0.1:12345", "--storage.path=/alloy-state", "/etc/alloy/siem.alloy"]
+    user: "${SIEM_UID:-0}:${SIEM_GID:-0}"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    volumes:
+      - ./collector.alloy:/etc/alloy/siem.alloy:ro
+      - type: bind
+        source: ${CENTRAL_LOG_DIR:?Run npm run siem:up}
+        target: /siem-log
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SIEM_ALLOY_STATE_DIR:?Run npm run siem:up}
+        target: /alloy-state
+        bind:
+          create_host_path: false
+    depends_on: [loki]
+    networks: [siem]
+    logging: *logging
+
+  grafana:
+    image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    ports: ["127.0.0.1:3301:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "${SIEM_GRAFANA_ADMIN_PASSWORD:?Run npm run siem:up}"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/siem-dashboards:ro
+    depends_on: [loki]
+    networks: [siem]
+    logging: *logging
+
+networks:
+  siem:
+    internal: true
+
+volumes:
+  loki-data:
+  grafana-data:

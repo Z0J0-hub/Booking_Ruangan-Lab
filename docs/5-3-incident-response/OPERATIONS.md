@@ -60,15 +60,17 @@ Log aktif dan satu file rotasi masing-masing dibatasi sekitar 5 MiB.
 | AVAILABILITY_DOWN | Tiga probe health gagal berurutan | critical |
 | ROLLBACK_FAILED | Release sebelumnya tidak dapat diverifikasi/dipulihkan | critical |
 
-Alert tersedia sebagai file lokal dan counter metrics. **Belum ada pengiriman
-email/Slack/pager, SOC, ELK/Loki, atau SIEM eksternal.** `devsecops/observability/5-2-monitoring/prometheus.yml`
-dan `alerts.yml` disiapkan untuk Prometheus native Windows, tetapi Prometheus dan
-Alertmanager belum dipasang/dijalankan. Ini baseline collector dan monitoring lokal,
-bukan klaim seluruh aspek observabilitas rubrik selesai.
+Alert dari drill ini tersedia sebagai file lokal dan counter metrics.
+`devsecops/observability/5-2-monitoring/prometheus.yml` dan `alerts.yml`
+menyediakan konfigurasi Prometheus untuk drill. Logging Express dan ekspor
+audit PostgreSQL memakai stack terpisah yang dijelaskan di
+[runbook SIEM](SIEM.md). Aturan Loki pada stack itu dievaluasi secara lokal.
+Pengiriman notifikasi eksternal memerlukan konfigurasi tujuan tersendiri.
 
 ## Latihan insiden yang aman
 
 ```powershell
+npm.cmd run build
 npm.cmd run ops:drill
 ```
 
@@ -79,6 +81,16 @@ log tanpa autentikasi, lonjakan 404, dan kegagalan probe setelah server dihentik
 Ringkasan, events, serta alerts yang disaring disalin ke `reports/ops/`; semua proses
 drill dihentikan dan file kerja sementara dibersihkan. Durasi recovery adalah
 pengukuran simulasi lokal, tidak mewakili MTTR produksi.
+
+Panel **Incident response & rollback** pada dashboard admin berisi SOP dan
+bukti drill terakhir. Backend lokal membaca `reports/ops/summary.json`
+melalui API admin. Untuk menjalankan backend dari konfigurasi lain, gunakan
+`INCIDENT_DRILL_REPORT_DIR` yang mengarah ke direktori laporan.
+
+Drill mengirim ringkasan alert, pemulihan, dan hasil akhir ke spool SIEM
+dengan label `scope=local_frontend_drill`. Di Grafana buka panel
+**Incident response dan rollback · drill lokal**. Gunakan `incident_id`
+untuk mencocokkan rangkaian log dengan bukti di dashboard aplikasi.
 
 SOP operator:
 

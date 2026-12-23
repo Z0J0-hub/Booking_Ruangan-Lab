@@ -1,0 +1,58 @@
+groups:
+  - name: booking-siem
+    interval: 30s
+    rules:
+      - alert: BookingAccessDeniedSpike
+        expr: sum(count_over_time({job="booking-siem",service="booking-api"} | json | event="access_denied" [5m])) >= 5
+        labels:
+          severity: warning
+        annotations:
+          summary: Lima atau lebih penolakan akses API dalam lima menit
+      - alert: BookingApiErrors
+        expr: sum(count_over_time({job="booking-siem",service="booking-api",level="error"} | json | event="request_failed" [5m])) >= 3
+        labels:
+          severity: warning
+        annotations:
+          summary: Tiga atau lebih respons 5xx dalam lima menit
+      - alert: BookingRateLimitSpike
+        expr: sum(count_over_time({job="booking-siem",service="booking-api"} | json | event="rate_limited" [5m])) >= 5
+        labels:
+          severity: warning
+        annotations:
+          summary: Lima atau lebih respons rate limit 429 dalam lima menit
+      - alert: BookingAdminRoleChanged
+        expr: sum(count_over_time({job="booking-siem",service="booking-db"} | json | event="role_changed" [5m])) >= 1
+        labels:
+          severity: warning
+        annotations:
+          summary: Perubahan role pengguna tercatat di audit database
+      - alert: BookingDrillRollbackFailed
+        expr: sum(count_over_time({job="booking-siem",service="booking-incident"} | json | event="incident_alert" | code="ROLLBACK_FAILED" [5m])) >= 1
+        labels:
+          severity: critical
+        annotations:
+          summary: Rollback rilis gagal dalam drill frontend lokal
+  - name: booking-siem-drill
+    interval: 30s
+    rules:
+      - alert: BookingSiemDrillRateLimit
+        expr: sum by (drill_id) (count_over_time({job="booking-siem",service="booking-api-drill"} | json | event="rate_limited" [5m])) >= 5
+        labels:
+          severity: info
+          scope: drill
+        annotations:
+          summary: Uji lokal mendeteksi lima respons 429
+      - alert: BookingSiemDrillApiErrors
+        expr: sum by (drill_id) (count_over_time({job="booking-siem",service="booking-api-drill"} | json | event="request_failed" [5m])) >= 3
+        labels:
+          severity: info
+          scope: drill
+        annotations:
+          summary: Uji lokal mendeteksi tiga respons 5xx
+      - alert: BookingSiemDrillRoleChanged
+        expr: sum by (drill_id) (count_over_time({job="booking-siem",service="booking-db-drill"} | json | event="role_changed" [5m])) >= 1
+        labels:
+          severity: info
+          scope: drill
+        annotations:
+          summary: Uji lokal mendeteksi perubahan role di database terisolasi

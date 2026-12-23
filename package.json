@@ -6,6 +6,11 @@
   "scripts": {
     "dev": "vite",
     "dev:monitoring-api": "node apps/backend/src/start-development-monitoring.mjs",
+    "siem:up": "node devsecops/observability/5-2-monitoring/siem/run.mjs up",
+    "siem:down": "node devsecops/observability/5-2-monitoring/siem/run.mjs down",
+    "siem:status": "node devsecops/observability/5-2-monitoring/siem/run.mjs status",
+    "siem:audit": "node apps/backend/src/siem-audit-collector.mjs",
+    "siem:drill": "node apps/backend/scripts/siem-detection-drill.mjs",
     "build": "vite build",
     "lint": "eslint .",
     "ci:audit": "node scripts/ci/audit.mjs",

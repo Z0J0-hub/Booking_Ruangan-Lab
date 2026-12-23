@@ -1,0 +1,443 @@
+{
+  "uid": "booking-siem",
+  "title": "Reservasi | Logging dan SIEM",
+  "tags": [
+    "booking",
+    "siem"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 4,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Akses ditolak",
+      "type": "stat",
+      "datasource": {
+        "type": "loki",
+        "uid": "booking-siem-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"booking-siem\",service=\"booking-api\"} | json | event=\"access_denied\" [$__range])) or vector(0)",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "booking-siem-loki"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Rate limit (operasional)",
+      "type": "stat",
+      "datasource": {
+        "type": "loki",
+        "uid": "booking-siem-loki"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"booking-siem\",service=\"booking-api\"} | json | event=\"rate_limited\" [$__range])) or vector(0)",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "booking-siem-loki"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Error API (operasional)",
+      "type": "stat",
+      "datasource": {
+        "type": "loki",
+        "uid": "booking-siem-loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"booking-siem\",service=\"booking-api\"} | json | event=\"request_failed\" [$__range])) or vector(0)",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "booking-siem-loki"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Perubahan role (operasional)",
+      "type": "stat",
+      "datasource": {
+        "type": "loki",
+        "uid": "booking-siem-loki"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"booking-siem\",service=\"booking-db\"} | json | event=\"role_changed\" [$__range])) or vector(0)",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "booking-siem-loki"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Log keamanan Express",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "booking-siem-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"booking-siem\",service=\"booking-api\"} | json | event=~\"access_denied|rate_limited|request_failed|booking_conflict\"",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "booking-siem-loki"
+          }
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "enableLogDetails": true,
+        "prettifyLogMessage": true
+      }
+    },
+    {
+      "id": 6,
+      "title": "Audit keamanan PostgreSQL",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "booking-siem-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"booking-siem\",service=\"booking-db\"}",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "booking-siem-loki"
+          }
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "enableLogDetails": true,
+        "prettifyLogMessage": true
+      },
+      "description": "Event audit PostgreSQL pada rentang waktu ini. Panel status kolektor menunjukkan apakah pembacaan sumber masih aktif."
+    },
+    {
+      "id": 7,
+      "title": "Seluruh request dan startup Express",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "booking-siem-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"booking-siem\",service=\"booking-api\"}",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "booking-siem-loki"
+          }
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "enableLogDetails": true,
+        "prettifyLogMessage": true
+      }
+    },
+    {
+      "id": 8,
+      "title": "Kolektor audit PostgreSQL",
+      "description": "Heartbeat pembacaan Supabase dalam tiga menit terakhir.",
+      "type": "stat",
+      "datasource": {
+        "type": "loki",
+        "uid": "booking-siem-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(count_over_time({job=\"booking-siem\",service=\"booking-audit-collector\"} | json | event=\"collector_ready\" [3m])) > bool 0) or vector(0)",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "booking-siem-loki"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Tidak ada heartbeat",
+                  "color": "orange"
+                },
+                "1": {
+                  "text": "Terhubung",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 9,
+      "title": "Incident response dan rollback ? drill lokal",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "booking-siem-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 52,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"booking-siem\",service=\"booking-incident\"}",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "booking-siem-loki"
+          }
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "enableLogDetails": true,
+        "prettifyLogMessage": true
+      }
+    },
+    {
+      "id": 10,
+      "title": "Uji deteksi: Rate limit (429)",
+      "type": "stat",
+      "datasource": {
+        "type": "loki",
+        "uid": "booking-siem-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 8,
+        "h": 6
+      },
+      "description": "Event uji dari Express loopback atau PGlite terisolasi.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"booking-siem\",service=\"booking-api-drill\"} | json | event=\"rate_limited\" [$__range])) or vector(0)",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "booking-siem-loki"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 11,
+      "title": "Uji deteksi: Error API (5xx)",
+      "type": "stat",
+      "datasource": {
+        "type": "loki",
+        "uid": "booking-siem-loki"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 6,
+        "w": 8,
+        "h": 6
+      },
+      "description": "Event uji dari Express loopback atau PGlite terisolasi.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"booking-siem\",service=\"booking-api-drill\"} | json | event=\"request_failed\" [$__range])) or vector(0)",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "booking-siem-loki"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 12,
+      "title": "Uji deteksi: Perubahan role",
+      "type": "stat",
+      "datasource": {
+        "type": "loki",
+        "uid": "booking-siem-loki"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 6,
+        "w": 8,
+        "h": 6
+      },
+      "description": "Event uji dari Express loopback atau PGlite terisolasi.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"booking-siem\",service=\"booking-db-drill\"} | json | event=\"role_changed\" [$__range])) or vector(0)",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "booking-siem-loki"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      }
+    }
+  ]
+}

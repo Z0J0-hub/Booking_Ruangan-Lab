@@ -5,6 +5,7 @@ import pg from 'pg';
 import { createApp } from './app.mjs';
 import { createJenkinsMonitor } from './jenkins-monitor.mjs';
 import { createMonitoringSources } from './monitoring-sources.mjs';
+import { createCentralLogging } from './central-logging.mjs';
 
 // Local Node runs share the root .env; existing runtime variables take precedence.
 config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) });
@@ -52,13 +53,17 @@ export async function start(env = process.env) {
       AND c.relname IN ('profiles','rooms','bookings') AND c.relrowsecurity`);
     if (rows[0].count !== 3) throw new Error('RLS must be enabled on all application tables.');
     const monitoring = createMonitoringSources(env);
+    const centralLogging = createCentralLogging(env.CENTRAL_LOG_DIR);
     const app = createApp({ pool, verifyToken, allowedOrigins: env.CORS_ORIGIN,
-      readJenkins: createJenkinsMonitor(env), readMonitoring: monitoring.snapshot });
+      readJenkins: createJenkinsMonitor(env), readMonitoring: monitoring.snapshot, centralLogging });
     const server = app.listen(Number(env.PORT || 3000), env.APP_BIND_HOST || '0.0.0.0', () => {
       monitoring.recordStart();
+      centralLogging.start();
       console.info('Booking API listening.');
     });
-    const shutdown = () => server.close(() => { pool.end().catch(() => { process.exitCode = 1; }); });
+    const shutdown = () => server.close(() => {
+      Promise.all([pool.end(), centralLogging.close()]).catch(() => { process.exitCode = 1; });
+    });
     process.once('SIGTERM', shutdown);
     process.once('SIGINT', shutdown);
     return { server, pool };

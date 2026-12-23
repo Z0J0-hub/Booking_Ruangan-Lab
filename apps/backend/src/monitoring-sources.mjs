@@ -107,6 +107,27 @@ async function diskUsage() {
   }
 }
 
+async function incidentDrill(directory) {
+  if (!directory) return notConfigured;
+  try {
+    const report = JSON.parse(await readBoundedFile(join(directory, 'summary.json'), 128 * 1024));
+    const { id, status, scope, completedAt, checks, rollback, siem } = report;
+    if (scope !== 'local_frontend_drill' || !['passed', 'failed', 'error'].includes(status) ||
+        !/^[0-9a-f-]{36}$/.test(id) || !Number.isFinite(Date.parse(completedAt))) return unavailable;
+    const recovery = checks?.automaticRollback === true && rollback?.status === 'rolled_back' &&
+      /^[a-z0-9-]{1,64}$/.test(rollback.activeRelease) && /^[a-z0-9-]{1,64}$/.test(rollback.failedRelease) &&
+      Number.isSafeInteger(rollback.recoveryMs) && rollback.recoveryMs >= 0
+      ? { activeRelease: rollback.activeRelease, failedRelease: rollback.failedRelease, durationMs: rollback.recoveryMs }
+      : null;
+    return { status: 'available', id, outcome: status, completedAt,
+      availabilityDetected: checks?.criticalAvailabilityAlert === true,
+      releaseFailureDetected: checks?.deploymentFailureAlert === true,
+      siem: siem === 'spooled' ? 'spooled' : 'unavailable', recovery };
+  } catch {
+    return unavailable;
+  }
+}
+
 export function createMonitoringSources(env) {
   const reportDirectory = env.MONITORING_REPORT_DIR;
   const stateDirectory = env.MONITORING_STATE_DIR;
@@ -139,12 +160,13 @@ export function createMonitoringSources(env) {
   }
 
   async function snapshot() {
-    const [auth, disk, restartHistory, frontend, backend] = await Promise.all([
+    const [auth, disk, restartHistory, frontend, backend, incident] = await Promise.all([
       readAuth(), diskUsage(), starts(),
       reportDirectory ? imageReport(reportDirectory, 'frontend') : notConfigured,
       reportDirectory ? imageReport(reportDirectory, 'backend') : notConfigured,
+      incidentDrill(env.INCIDENT_DRILL_REPORT_DIR),
     ]);
-    return { auth, disk, restartHistory, startedAt, images: { frontend, backend } };
+    return { auth, disk, restartHistory, startedAt, images: { frontend, backend }, incident };
   }
 
   return { recordStart, snapshot };
